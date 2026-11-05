@@ -46,7 +46,13 @@ from typing import Callable, Iterable, Mapping, Sequence
 
 import numpy as np
 
-from mesh_frame import deap_to_fitted, describe, fitted_to_deap, frame_from_comment, orientation_columns
+from mesh_frame import (
+    deap_to_fitted,
+    describe,
+    fitted_to_deap,
+    frame_from_comment,
+    orientation_columns,
+)
 
 LogFunction = Callable[[str], None]
 
