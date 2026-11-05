@@ -67,6 +67,9 @@ python3 openfoam_export.py --help
 ```
 
 On Windows, call `python.exe .\openfoam_export.py` with the same arguments.
+`--output-frame auto` (default) writes the points in the frame of the source
+BDF (its `dem-crack-surface-mesher frame` comment, else the fitted frame);
+`fitted`, `XY`, `YZ` or `ZX` select the frame explicitly.
 Then, inside an OpenFOAM environment (Linux, or WSL or Docker on Windows):
 
 ```bash
@@ -235,5 +238,9 @@ the rate has settled.
   are set in OpenFOAM.
 - Mesh coordinates are read as given and multiplied by `length_scale`; check the
   units of the input surfaces.
+- The case is built in the fitted frame (crack plane `x-y`, opening `z`), so
+  `flow_direction` refers to the fitted axes. Only the written points are in the
+  DEAP frame when it is selected ([Mesh coordinate frame](mesh-coordinate-frame.md));
+  `openfoam_export.json` records it under `coordinate_frame`.
 - On Windows the case is written natively; it is run in WSL, Docker or another
   OpenFOAM installation.

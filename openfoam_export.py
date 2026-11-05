@@ -39,12 +39,14 @@ import re
 import shutil
 import sys
 import time
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Callable, Iterable, Mapping, Sequence
 
 import numpy as np
+
+from mesh_frame import deap_to_fitted, describe, fitted_to_deap, frame_from_comment, orientation_columns
 
 LogFunction = Callable[[str], None]
 
@@ -381,6 +383,9 @@ class BdfData:
     cells: dict[str, list[list[int]]]
     shells: list[tuple[int, list[int]]]
     pshell_names: dict[int, str]
+    # DEAP orientation the file was written in (frame comment), None = fitted.
+    # ``points`` are always returned in the fitted frame.
+    deap_orientation: str | None = None
 
 
 def _card_fields(lines: Sequence[str]) -> list[str]:
@@ -418,6 +423,7 @@ def read_bdf(path: Path, *, wanted_ids: set[int] | None = None) -> BdfData:
     shells: list[tuple[int, list[int]]] = []
     pshell_names: dict[int, str] = {}
     pending_name: str | None = None
+    orientation: str | None = None
     with path.open("r", encoding="ascii", errors="ignore") as stream:
         lines = stream.read().splitlines()
     count = len(lines)
@@ -425,6 +431,9 @@ def read_bdf(path: Path, *, wanted_ids: set[int] | None = None) -> BdfData:
     while index < count:
         line = lines[index]
         if not line.strip() or line[0] == "$":
+            is_frame, frame = frame_from_comment(line)
+            if is_frame:
+                orientation = frame
             match = re.match(r"\$\s*-+\s*(\S+\.bdf)\s*-+", line, flags=re.IGNORECASE)
             if match and not re.match(r"\$\s*-+\s*END\b", line, flags=re.IGNORECASE):
                 pending_name = _surface_stem(match.group(1))
@@ -473,12 +482,16 @@ def read_bdf(path: Path, *, wanted_ids: set[int] | None = None) -> BdfData:
                 pshell_names[int(values[0])] = pending_name
                 pending_name = None
         index = end
+    points = np.asarray(coords, dtype=np.float64).reshape(-1, 3)
+    if orientation is not None:
+        points = np.ascontiguousarray(deap_to_fitted(points, orientation))
     return BdfData(
         grid_ids=np.asarray(grid_ids, dtype=np.int64),
-        points=np.asarray(coords, dtype=np.float64).reshape(-1, 3),
+        points=points,
         cells=cells,
         shells=shells,
         pshell_names=pshell_names,
+        deap_orientation=orientation,
     )
 
 
@@ -499,6 +512,9 @@ class SourceMesh:
     cell_zones: dict[str, dict[str, np.ndarray]] = field(default_factory=dict)
     description: str = ""
     warnings: list[str] = field(default_factory=list)
+    # DEAP orientation of the files the mesh was read from (None = fitted);
+    # ``points`` are in the fitted frame either way.
+    deap_orientation: str | None = None
 
 
 def _id_lookup(grid_ids: np.ndarray) -> np.ndarray:
@@ -663,7 +679,10 @@ def mesh_from_workdir(workdir: Path, *, log: LogFunction | None = None) -> Sourc
         + ", ".join(f"{stem} ({len(rows):,})" for stem, rows in surfaces.items())
         + "\n"
     )
-    return SourceMesh(points, cells, surfaces, zones, f"BDF outputs in {workdir.name}", warnings)
+    return SourceMesh(
+        points, cells, surfaces, zones, f"BDF outputs in {workdir.name}", warnings,
+        deap_orientation=volume.deap_orientation,
+    )
 
 
 def parse_pshell_map(text: str) -> dict[int, str]:
@@ -726,6 +745,7 @@ def mesh_from_combined_bdf(
         {},
         f"combined BDF {path.name} (surface names from {origin})",
         warnings,
+        deap_orientation=data.deap_orientation,
     )
 
 
@@ -1949,22 +1969,42 @@ def export_openfoam(
     case_directory: Path,
     settings: OpenFOAMSettings | None = None,
     *,
+    output_orientation: str | None = "auto",
     log: LogFunction | None = None,
 ) -> OpenFOAMExportResult:
-    """Build, check and write an OpenFOAM case from a source mesh."""
+    """Build, check and write an OpenFOAM case from a source mesh.
+
+    The mesh is built in the fitted frame (crack plane x-y, opening z), which
+    the cell-column detection needs.  ``output_orientation`` sets the frame of
+    the written points: ``"auto"`` keeps the frame of the source files, None
+    writes the fitted frame, ``"XY"``/``"YZ"``/``"ZX"`` the DEAP frame of that
+    fit orientation.  ``flow_direction`` always refers to the fitted axes.
+    """
 
     settings = (settings or OpenFOAMSettings()).validated()
     log = log or (lambda _message: None)
     started = time.perf_counter()
     case = Path(case_directory)
+    if output_orientation == "auto":
+        output_orientation = source.deap_orientation
+    elif output_orientation is not None:
+        output_orientation = str(output_orientation).strip().upper()
+        orientation_columns(output_orientation)
     poly = build_polymesh(source, settings, log=log)
     archived = _prepare_case_directory(case, settings, log)
     case.mkdir(parents=True, exist_ok=True)
-    write_polymesh(case, poly, settings.write_format)
+    written = poly
+    if output_orientation is not None:
+        written = replace(
+            poly, points=np.ascontiguousarray(fitted_to_deap(poly.points, output_orientation))
+        )
+        log(f"[OpenFOAM] polyMesh points written in the DEAP {output_orientation} frame.\n")
+    write_polymesh(case, written, settings.write_format)
     write_case(case, poly, settings)
     report = dict(poly.report)
     report.update(
         {
+            "coordinate_frame": describe(output_orientation),
             "tool": "DEM Crack Surface Mesher openfoam_export",
             "created": datetime.now().isoformat(timespec="seconds"),
             "case_directory": str(case),
@@ -1999,9 +2039,15 @@ def export_workdir(
     settings: OpenFOAMSettings | None = None,
     *,
     python_mesh: object | None = None,
+    output_orientation: str | None = "auto",
     log: LogFunction | None = None,
 ) -> OpenFOAMExportResult:
-    """Export the mesh of a completed run; the case goes to ``workdir/case_directory``."""
+    """Export the mesh of a completed run; the case goes to ``workdir/case_directory``.
+
+    ``output_orientation`` goes to :func:`export_openfoam`.  An in-memory
+    ``python_mesh`` is in the fitted frame, so give the DEAP orientation
+    explicitly to write the case in the DEAP frame.
+    """
 
     settings = (settings or OpenFOAMSettings()).validated()
     workdir = Path(workdir)
@@ -2013,7 +2059,7 @@ def export_workdir(
     case = Path(settings.case_directory)
     if not case.is_absolute():
         case = workdir / case
-    return export_openfoam(source, case, settings, log=log)
+    return export_openfoam(source, case, settings, output_orientation=output_orientation, log=log)
 
 
 def export_summary(result: OpenFOAMExportResult) -> dict[str, object]:
@@ -2041,6 +2087,7 @@ def export_summary(result: OpenFOAMExportResult) -> dict[str, object]:
         },
         "warnings": report["warnings"],
         "archived_previous": str(result.archived_previous) if result.archived_previous else None,
+        "coordinate_frame": report.get("coordinate_frame"),
         "success": True,
     }
 
@@ -2097,6 +2144,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--write-interval", type=int, default=defaults.write_interval)
     parser.add_argument("--processors", type=int, default=defaults.processors)
     parser.add_argument(
+        "--output-frame", default="auto", choices=("auto", "fitted", "XY", "YZ", "ZX"),
+        help="frame of the written points: auto keeps the frame of the source BDF (its "
+        "dem-crack-surface-mesher frame comment, else fitted); XY/YZ/ZX write the DEAP "
+        "frame of that fit orientation",
+    )
+    parser.add_argument(
         "--no-archive", action="store_true",
         help="fail instead of archiving a previous export in the case directory",
     )
@@ -2142,7 +2195,8 @@ def main(argv: list[str] | None = None) -> int:
             processors=args.processors,
             archive_existing=not args.no_archive,
         ).validated()
-        result = export_openfoam(source, case, settings, log=log)
+        frame = {"auto": "auto", "fitted": None}.get(args.output_frame, args.output_frame)
+        result = export_openfoam(source, case, settings, output_orientation=frame, log=log)
         print(json.dumps(export_summary(result), indent=2))
         return 0
     except Exception as exc:  # noqa: BLE001 - command-line error report

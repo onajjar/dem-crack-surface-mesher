@@ -35,6 +35,12 @@ The working-directory field is both the DEAP input location and the run-output
 location. A six-value `Xmin Xmax Ymin Ymax Zmin Zmax` bounding box is needed
 only when `input.boundary` is absent.
 
+The fit takes the DEAP coordinates in the order of the selected orientation
+(`ZX`: DEAP `Z, X, Y` become `x, y, z`), so the generated matrices always have
+the crack plane in `x-y` and the opening along `z`. The mesh outputs are
+permuted back to the DEAP axes unless `[mesh] output_frame = fitted`; see
+[Mesh coordinate frame](mesh-coordinate-frame.md).
+
 Each fitted run writes `_generated_surface_inputs/deap-fit-report.json`. The
 headless run report also embeds the algorithm, selected component, number of
 connected crack nodes, parameter values, grid shape, and raw input byte sizes.

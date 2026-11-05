@@ -221,6 +221,16 @@ python.exe .\castem_pipeline_gui_scientific.py --headless .\examples\openfoam\ru
 
 Run the written case with OpenFOAM in WSL or Docker (`wsl sh ./Allrun` from the case folder).
 
+## Mesh coordinate frame
+
+`[mesh] output_frame = deap` (default) writes the BDF, STL, MED and OpenFOAM
+meshes in the original DEAP axes; `fitted` keeps the fitting frame (crack plane
+`x-y`, opening `z`). `[mesh] output_orientation` gives the fit orientation
+(`XY`, `YZ`, `ZX`); when empty, `[surface] orientation`, then `ZX`, is used.
+Generated fractal and constant surfaces stay in the fitted frame. The report
+stores the result under `mesh.coordinate_frame`. See
+[Mesh coordinate frame](mesh-coordinate-frame.md).
+
 ## Output safety
 
 With `archive_existing_outputs = true`, fixed-name prior mesh outputs are moved into a timestamped `_previous_mesh_runs` directory before a new mesh run. With it set to `false`, the runner refuses to start if such outputs exist. It never recursively cleans the configured directory.

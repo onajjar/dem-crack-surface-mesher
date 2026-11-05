@@ -13,6 +13,7 @@ path is opt-in and only applies when holes are enabled.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
@@ -724,6 +725,21 @@ def _build_surface_fill_mesh(
 
 
 def _nastran_float(value: float) -> str:
+    """16-character NASTRAN large-field real with the most digits that fit.
+
+    Fixed point keeps about 1e-14 absolute precision for coordinates of order
+    one, where ``{:16.9E}`` kept only ten significant digits (about 1e-10):
+    graded opening layers thinner than that collapsed or inverted in the BDF.
+    """
+
+    value = float(value)
+    if not math.isfinite(value):
+        raise ValueError(f"Coordinate cannot be represented in a 16-character NASTRAN field: {value}")
+    whole = len(str(int(abs(value)))) + (1 if value < 0 else 0)
+    for decimals in range(15 - whole, 0, -1):
+        field = f"{value:.{decimals}f}"
+        if len(field) <= 16:
+            return f"{field:>16}"
     field = f"{value:16.9E}"
     if len(field) > 16:
         raise ValueError(f"Coordinate cannot be represented in a 16-character NASTRAN field: {value}")

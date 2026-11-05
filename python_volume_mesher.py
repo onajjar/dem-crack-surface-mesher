@@ -25,6 +25,7 @@ from typing import Callable, Sequence
 import numpy as np
 
 from chamber_geometry import ChamberParameters
+from python_hole_interpolation import _nastran_float as _nastran_real16
 from python_hole_interpolation import (
     HoleGeometry,
     detect_hole_rings,
@@ -867,12 +868,8 @@ def build_python_volume_mesh(
 
 
 def _nastran_float(value: float) -> str:
-    field = f"{value:16.9E}"
-    if len(field) > 16:
-        raise ValueError(
-            f"Coordinate cannot fit a 16-character NASTRAN field: {value}"
-        )
-    return field
+    # Shared fixed-point writer: ~1e-14 absolute instead of ~1e-10 with {:16.9E}.
+    return _nastran_real16(value)
 
 
 def _write_grid(stream, node_id: int, point: np.ndarray) -> None:
