@@ -30,6 +30,7 @@ from crack_characterization import (
     characterize_surface,
 )
 from dataset_naming import DatasetNaming, parse_csv_set_metadata
+from mesh_frame import SUPPORTED_OUTPUT_FRAMES, apply_output_frame, resolve_output_orientation
 from openfoam_export import (
     OpenFOAMSettings,
     export_summary,
@@ -107,6 +108,11 @@ class HeadlessSetup:
     characterization: CharacterizationConfig
     synthetic: SyntheticConfig | None
     openfoam: OpenFOAMSettings | None = None
+    # Frame of the delivered BDF/STL/MED/OpenFOAM meshes: "deap" writes them in
+    # the original DEAP axes of ``output_orientation`` (the fit orientation),
+    # "fitted" keeps the fitting frame (crack plane x-y, opening z).
+    output_frame: str = "deap"
+    output_orientation: str = "ZX"
 
 
 def _path(base: Path, value: str) -> Path:
@@ -567,6 +573,12 @@ def load_setup(path: Path, *, surface_mode_override: str | None = None) -> Headl
         mesh_mode=mesh.get("mode", "python").strip().lower(),
         merge_bdfs=mesh.getboolean("merge_bdfs", fallback=True),
         open_gmsh=mesh.getboolean("open_gmsh", fallback=False),
+        output_frame=mesh.get("output_frame", "deap").strip().lower(),
+        output_orientation=(
+            mesh.get("output_orientation", "").strip()
+            or (surface_section.get("orientation", "") if surface_section is not None else "").strip()
+            or "ZX"
+        ).upper(),
         mesh_template=_optional_path(base, files.get("mesh_template", fallback=None)),
         fiss_template=_optional_path(base, files.get("fiss_template", fallback=None)),
         surface_source=surface_source,
@@ -655,6 +667,13 @@ def validate_setup(
             "python_only does not invoke Gmsh. Set open_gmsh = false; "
             "python_mesh_preview.png is generated automatically."
         )
+    if setup.output_frame not in SUPPORTED_OUTPUT_FRAMES:
+        raise ValueError(
+            f"[mesh] output_frame must be one of {', '.join(SUPPORTED_OUTPUT_FRAMES)}."
+        )
+    resolve_output_orientation(
+        setup.output_frame, setup.output_orientation, setup.surface_source.normalized_mode
+    )
 
     p = setup.params
     if p.re_smfa < 0 or p.re_opmin < 0 or p.re_tol <= 0:
@@ -909,6 +928,11 @@ def run_mesh(
             volume = workdir / "castem_mesh_v.bdf"
             final_bdf = volume if volume.is_file() else None
 
+    # Everything above works in the fitted frame (crack plane x-y, opening z);
+    # the delivered meshes go back to the original DEAP axes when requested.
+    orientation = resolve_output_orientation(
+        setup.output_frame, setup.output_orientation, setup.surface_source.normalized_mode
+    )
     openfoam = None
     if setup.openfoam is not None and return_code == 0 and not missing:
         try:
@@ -916,12 +940,18 @@ def run_mesh(
                 workdir,
                 setup.openfoam,
                 python_mesh=python_result.mesh if python_result is not None else None,
+                output_orientation=orientation,
                 log=lambda message: print(message, end=""),
             )
             openfoam = export_summary(exported)
         except Exception as exc:  # noqa: BLE001 - reported in the run summary
             print(f"[OpenFOAM] Export failed: {exc}")
             openfoam = {"success": False, "error": str(exc)}
+    coordinate_frame = None
+    if return_code == 0 and not missing:
+        coordinate_frame = apply_output_frame(
+            workdir, orientation, log=lambda message: print(message, end="")
+        )
 
     if setup.open_gmsh and final_bdf is not None and final_bdf.is_file():
         launch_gmsh(final_bdf, cwd=workdir)
@@ -975,6 +1005,7 @@ def run_mesh(
         ),
         "python_only": python_details,
         "openfoam": openfoam,
+        "coordinate_frame": coordinate_frame,
         "success": (
             return_code == 0
             and not missing

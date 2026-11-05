@@ -39,6 +39,7 @@ MESH_OUTPUT_PATTERNS = (
     "combined*.bdf",
     "python_hole_fill_*.bdf",
     "python_mesh_preview.png",
+    "mesh_frame.json",
 )
 
 

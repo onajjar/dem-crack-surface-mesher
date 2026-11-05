@@ -6,6 +6,16 @@ All notable repository-level changes are documented here. This project follows t
 
 ### Added
 
+- Mesh outputs in the original DEAP axes (`mesh_frame.py`, default
+  `[mesh] output_frame = deap`, Scientific Workbench "Mesh coordinates"). The
+  fit reorients the crack to plane `x-y` and opening `z`; the delivered BDF,
+  STL, MED and OpenFOAM points now undo that axis permutation (fit orientation
+  from `[mesh] output_orientation`, else `[surface] orientation`, else `ZX`).
+  BDF coordinates are permuted textually, exactly, and tagged with a frame
+  comment that `openfoam_export.py` reads back (`--output-frame`).
+  `output_frame = fitted` keeps the previous behaviour. See
+  `docs/mesh-coordinate-frame.md`.
+
 - Added an OpenFOAM case export (`openfoam_export.py`) for every mesh backend,
   available in the Scientific Workbench, in the headless runner
   (`[mesh] export_openfoam` and `[openfoam]`) and as a command-line tool for an
@@ -142,6 +152,10 @@ All notable repository-level changes are documented here. This project follows t
 
 ### Fixed
 
+- Large-field NASTRAN GRID coordinates of the Python backends are written in
+  fixed point with the most digits that fit in 16 characters (about 1e-14 m
+  absolute) instead of `%16.9E` (about 1e-10 m relative to 1). The exponent form
+  collapsed thin graded layers near micron openings into zero-volume cells.
 - Normalized the characterization `aperture_method` spelling before selecting
   hydraulic results, so values accepted by validation such as `Global-Z` no
   longer raise a `KeyError`.

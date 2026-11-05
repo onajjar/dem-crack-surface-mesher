@@ -152,6 +152,7 @@ def test_deap_toolbar_example_loads_bundled_raw_hdf5_case() -> None:
         "opti_stl_var",
         "opti_visu_var",
         "do_merge_var",
+        "output_frame_var",
         "solver_mode_var",
         "holes_enabled_var",
         "chambers_enabled_var",

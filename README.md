@@ -598,6 +598,13 @@ writes the same named mesh family:
 | `castem_mesh_v.med` | Optional MED volume mesh. |
 | `castem_mesh_surf_*.stl` | Optional triangulated surface exports. |
 | `openfoam_case/` | Optional OpenFOAM case (`constant/polyMesh`, `0/`, `system/`, `Allrun`, `openfoam_export.json`). |
+| `mesh_frame.json` | Coordinate frame of the delivered meshes and the converted files. |
+
+The meshes are delivered in the original DEAP axes by default
+(`[mesh] output_frame = deap`): the fit reorients the crack so that its plane is
+`x-y` and its opening `z`, and the outputs undo that permutation (fit
+orientation `ZX`: fitted `x, y, z` -> DEAP `Z, X, Y`). `output_frame = fitted`
+keeps the fitting frame. See [Mesh coordinate frame](docs/mesh-coordinate-frame.md).
 
 The combined file is a NASTRAN BDF assembled by the maintained merger. Before
 the file is exposed to a CFD importer, the merger omits only `CQUAD4` records

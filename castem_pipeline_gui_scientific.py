@@ -35,6 +35,7 @@ from chamber_geometry import (
 )
 from characterization_gui import CharacterizationPanel
 from dataset_naming import parse_csv_set_metadata
+from mesh_frame import apply_output_frame, resolve_output_orientation
 from openfoam_export import (
     SUPPORTED_SPLITS,
     OpenFOAMSettings,
@@ -67,6 +68,7 @@ DEAP_EXAMPLE_CONFIG = ROOT / "examples" / "deap" / "1_simple" / "run.ini"
 COMPARISON_IMAGE = ROOT / "docs" / "assets" / "mesh-comparison-r2-conformal.png"
 ARTICLE_URL = "https://doi.org/10.1016/j.nucengdes.2025.114718"
 DEFAULT_SOLVER_MODE = "python_only"
+OUTPUT_FRAME_LABELS = {"deap": "DEAP frame (original axes)", "fitted": "Fitted frame (opening along z)"}
 OPENFOAM_SOLVER_LABELS = (
     "simpleFoam (incompressible laminar)",
     "rhoSimpleFoam (compressible ideal gas)",
@@ -193,6 +195,8 @@ class ScientificApp(PythonHoleInterpolationApp):
         self.run_summary_var = tk.StringVar(value="No run has been started in this session.")
         self.surface_mode_var = tk.StringVar(value="CSV files")
         self.deap_orientation_var = tk.StringVar(value="ZX")
+        # Delivered meshes: original DEAP axes (default) or the fitting frame.
+        self.output_frame_var = tk.StringVar(value=OUTPUT_FRAME_LABELS["deap"])
         self.deap_magnification_var = tk.StringVar(value="1.0")
         self.deap_bounding_box_var = tk.StringVar(value="")
         self.fractal_parameter_var = tk.StringVar(value="Hurst exponent H")
@@ -1065,6 +1069,40 @@ class ScientificApp(PythonHoleInterpolationApp):
             variable=self.solver_mode_var,
             command=self._on_solver_mode_change,
         ).grid(row=7, column=0, sticky="w", pady=3)
+        ttk.Separator(exports, orient="horizontal").grid(row=8, column=0, sticky="ew", pady=10)
+        frame_row = ttk.Frame(exports, style="Card.TFrame")
+        frame_row.grid(row=9, column=0, sticky="w", pady=3)
+        ttk.Label(frame_row, text="Mesh coordinates", style="Card.TLabel").grid(
+            row=0, column=0, sticky="w", padx=(0, 7)
+        )
+        ttk.Combobox(
+            frame_row,
+            textvariable=self.output_frame_var,
+            values=tuple(OUTPUT_FRAME_LABELS.values()),
+            state="readonly",
+            style="Scientific.TCombobox",
+            width=24,
+        ).grid(row=0, column=1, sticky="w")
+        ttk.Label(frame_row, text="fit orientation", style="Card.TLabel").grid(
+            row=0, column=2, sticky="w", padx=(10, 7)
+        )
+        ttk.Combobox(
+            frame_row,
+            textvariable=self.deap_orientation_var,
+            values=("ZX", "XY", "YZ"),
+            state="readonly",
+            style="Scientific.TCombobox",
+            width=6,
+        ).grid(row=0, column=3, sticky="w")
+        ttk.Label(
+            exports,
+            text=(
+                "DEAP axes undo the reorientation of the fit (crack plane x-y, opening z); "
+                "generated fractal/constant surfaces stay in the fitted frame."
+            ),
+            style="CardMuted.TLabel",
+            wraplength=420,
+        ).grid(row=10, column=0, sticky="w", pady=(0, 3))
 
         self._build_openfoam_card(tab, row=1)
 
@@ -1489,6 +1527,7 @@ class ScientificApp(PythonHoleInterpolationApp):
             self.opti_stl_var,
             self.holes_enabled_var,
             self.do_merge_var,
+            self.output_frame_var,
             self.solver_mode_var,
             self.openfoam_enabled_var,
             self.openfoam_solver_var,
@@ -2019,6 +2058,13 @@ class ScientificApp(PythonHoleInterpolationApp):
             self.opti_stl_var.set(mesh.getboolean("export_stl"))
             self.opti_visu_var.set(mesh.getboolean("open_gmsh"))
             self.do_merge_var.set(mesh.getboolean("merge_bdfs"))
+            self.output_frame_var.set(
+                OUTPUT_FRAME_LABELS.get(
+                    mesh.get("output_frame", "deap").strip().lower(), OUTPUT_FRAME_LABELS["deap"]
+                )
+            )
+            if mesh.get("output_orientation", "").strip():
+                self.deap_orientation_var.set(mesh.get("output_orientation").strip().upper())
             loaded_mode = mesh.get("mode", "python").strip().lower()
             self.solver_mode_var.set(
                 "baseline" if loaded_mode == "reference" else loaded_mode
@@ -2479,6 +2525,11 @@ class ScientificApp(PythonHoleInterpolationApp):
             return
         self._active_mesh_params = self._read_params()
         self._active_merge_requested = bool(self.do_merge_var.get())
+        try:
+            self._active_output_orientation = self._output_orientation()
+        except ValueError as exc:
+            messagebox.showerror("Mesh coordinates", str(exc))
+            return
         self._active_open_gmsh_requested = bool(self.opti_visu_var.get())
         self._begin_operation("mesh")
         self._set_status("Preparing mesh run", "running")
@@ -2557,6 +2608,7 @@ class ScientificApp(PythonHoleInterpolationApp):
         csv_names = self._expected_csv_names(params)
         merge_requested = bool(self._active_merge_requested)
         openfoam_settings = self._active_openfoam_settings
+        output_orientation = getattr(self, "_active_output_orientation", None)
         started = time.perf_counter()
         self.progress.configure(mode="indeterminate")
         self.progress.start(10)
@@ -2651,9 +2703,13 @@ class ScientificApp(PythonHoleInterpolationApp):
                             workdir,
                             openfoam_settings,
                             python_mesh=result.mesh,
+                            output_orientation=output_orientation,
                             log=thread_log,
                         )
                     )
+                coordinate_frame = apply_output_frame(
+                    workdir, output_orientation, log=thread_log
+                )
 
                 elapsed_seconds = time.perf_counter() - started
                 report = {
@@ -2676,6 +2732,7 @@ class ScientificApp(PythonHoleInterpolationApp):
                     "med": result.med_path.name if result.med_path else None,
                     "stl_files": [entry.target.name for entry in stl_exports],
                     "openfoam": openfoam,
+                    "coordinate_frame": coordinate_frame,
                 }
                 (workdir / "python-mesh-report.json").write_text(
                     json.dumps(report, indent=2) + "\n",
@@ -2701,10 +2758,67 @@ class ScientificApp(PythonHoleInterpolationApp):
         ).start()
         return None
 
+    def _output_orientation(self) -> str | None:
+        """DEAP orientation of the delivered meshes, or None for the fitted frame."""
+
+        label = self.output_frame_var.get()
+        frame = next(
+            (key for key, text in OUTPUT_FRAME_LABELS.items() if text == label), "deap"
+        )
+        return resolve_output_orientation(
+            frame,
+            self.deap_orientation_var.get(),
+            self._surface_source_from_ui().normalized_mode,
+        )
+
+    def _open_in_gmsh(self, workdir: Path, result: Path) -> None:
+        if not self._active_open_gmsh_requested:
+            return
+        try:
+            launch_gmsh(result, cwd=workdir)
+            self._log(f"Opened in Gmsh: {result.name}\n")
+        except Exception as exc:
+            self._log(f"Gmsh could not be opened: {exc}\n")
+            messagebox.showwarning("Gmsh", str(exc))
+
+    def _finalize_mesh_outputs(self, workdir: Path, result: Path) -> None:
+        """Write the verified Cast3M outputs in the requested frame, then export/open them."""
+
+        orientation = getattr(self, "_active_output_orientation", None)
+        self._set_status("Writing the mesh coordinates", "running")
+
+        def thread_log(message: str) -> None:
+            self.after(0, lambda value=message: self._log(value))
+
+        def done(error: Exception | None) -> None:
+            if error is not None:
+                self._log(f"Mesh coordinate conversion failed: {error}\n")
+                self._finish_operation(False, "Mesh coordinate conversion failed", str(error))
+                messagebox.showerror("Mesh coordinates", str(error))
+                return
+            if self._active_openfoam_settings is not None:
+                self._export_openfoam_then_finish(workdir, result)
+                return
+            self._open_in_gmsh(workdir, result)
+            self._finish_operation(
+                True, "Mesh run verified", f"Fresh expected outputs verified. Primary result: {result.name}"
+            )
+
+        def worker() -> None:
+            try:
+                apply_output_frame(workdir, orientation, log=thread_log)
+            except Exception as exc:
+                self.after(0, lambda error=exc: done(error))
+                return
+            self.after(0, lambda: done(None))
+
+        threading.Thread(target=worker, name="mesh-frame", daemon=True).start()
+
     def _export_openfoam_then_finish(self, workdir: Path, result: Path) -> None:
         """Export the verified Cast3M mesh to OpenFOAM off the UI thread."""
 
         settings = self._active_openfoam_settings
+        orientation = getattr(self, "_active_output_orientation", None)
         self._set_status("OpenFOAM export in progress", "running")
 
         def thread_log(message: str) -> None:
@@ -2716,6 +2830,7 @@ class ScientificApp(PythonHoleInterpolationApp):
                 self._finish_operation(False, "OpenFOAM export failed", str(error))
                 messagebox.showerror("OpenFOAM export", str(error))
                 return
+            self._open_in_gmsh(workdir, result)
             self._finish_operation(
                 True,
                 "Mesh run verified",
@@ -2725,7 +2840,11 @@ class ScientificApp(PythonHoleInterpolationApp):
 
         def worker() -> None:
             try:
-                summary = export_summary(export_workdir(workdir, settings, log=thread_log))
+                summary = export_summary(
+                    export_workdir(
+                        workdir, settings, output_orientation=orientation, log=thread_log
+                    )
+                )
             except Exception as exc:
                 self.after(0, lambda error=exc: done(None, error))
                 return
@@ -2780,17 +2899,7 @@ class ScientificApp(PythonHoleInterpolationApp):
                         self._finish_operation(False, "BDF merge incomplete", "Fresh Cast3M meshes exist, but the requested combined BDF was not created.")
                         return
                 result = combined if combined is not None else Path(cwd) / "castem_mesh_v.bdf"
-                if self._active_open_gmsh_requested:
-                    try:
-                        launch_gmsh(result, cwd=Path(cwd))
-                        self._log(f"Opened in Gmsh: {result.name}\n")
-                    except Exception as exc:
-                        self._log(f"Gmsh could not be opened: {exc}\n")
-                        messagebox.showwarning("Gmsh", str(exc))
-                if self._active_openfoam_settings is not None:
-                    self._export_openfoam_then_finish(Path(cwd), result)
-                    return
-                self._finish_operation(True, "Mesh run verified", f"Fresh expected outputs verified. Primary result: {result.name}")
+                self._finalize_mesh_outputs(Path(cwd), result)
             else:
                 self._finish_operation(True, "FISS run completed", f"Cast3M returned 0 for FISS. Review results under {Path(cwd).name}.")
 
