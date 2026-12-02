@@ -60,6 +60,11 @@ GitHub-compatible citation metadata are provided in
 - Optionally exports any mesh as a ready-to-run OpenFOAM case (OpenFOAM.com or
   OpenFOAM.org): polyMesh with named patches and zones, laminar incompressible or
   compressible setup, flow-rate monitors and an `Allrun` script.
+- Solves the local cubic law (LCL) on the crack surface inside the tool: mass
+  flow, hydraulic opening, and pressure, temperature and velocity fields, on the
+  inclined or projected plane, with a modification factor `eta` that can be a
+  function of the opening. The built-in solver needs no external program;
+  Cast3M can solve the same problem when it is installed.
 - Runs a separate, optional `FISS` flow calculation from the same canonical surface grids and post-processes solver text results into plots or HDF5.
 
 ## Workflow
@@ -396,6 +401,27 @@ boundaries to `inlet`, `outlet`, `lowerWall`, `upperWall`, `sideWalls`,
 [OpenFOAM export guide](docs/openfoam-export.md) and
 [`examples/openfoam/`](examples/openfoam/README.md).
 
+### Local cubic law flow
+
+The **LCL flow** tab, or `operation = lcl` (or `[lcl] enabled = true`) in a
+headless file, solves `div(K grad P^2) = 0` on the surface grid selected in
+tab 1 and post-processes the result in the tool:
+
+```bash
+./run_linux.sh --headless examples/lcl/run.ini
+python3 lcl_gui.py _runtime/lcl-example/lcl_results        # fields, profiles, flow curve
+python3 lcl_flow.py x.csv y.csv zmin.csv zmax.csv --set "eta=min(1,(e_um/100)**1.2)"
+```
+
+`K` is written on the inclined mid-surface (`K = eta e^3/12 sqrt(det G) G^-1`)
+or on the projected plane (`K = eta e^3/12 I`), with the wall-normal or the
+vertical opening. `eta` is a number, an expression of the local opening or a
+table. **Post-process results** shows the pressure, temperature and velocity
+fields as maps with streamlines or on the 3D mid-surface, the profiles along
+the flow and the flow curve. `backend = castem` solves the same finite-element
+problem with Cast3M when it is installed. See the
+[LCL guide](docs/lcl-flow.md) and [`examples/lcl/`](examples/lcl/README.md).
+
 ## Requirements
 
 | Component | Requirement | Purpose |
@@ -599,6 +625,7 @@ writes the same named mesh family:
 | `castem_mesh_surf_*.stl` | Optional triangulated surface exports. |
 | `openfoam_case/` | Optional OpenFOAM case (`constant/polyMesh`, `0/`, `system/`, `Allrun`, `openfoam_export.json`). |
 | `mesh_frame.json` | Coordinate frame of the delivered meshes and the converted files. |
+| `lcl_results/` | Optional local cubic law results (`lcl_results.h5`, `lcl_summary.json`, `lcl_flow_curve.csv`, field CSVs and figures). |
 
 The meshes are delivered in the original DEAP axes by default
 (`[mesh] output_frame = deap`): the fit reorients the crack so that its plane is
@@ -642,6 +669,10 @@ The template builds lines through the crack, derives local opening and extent, a
 ├── python_volume_mesher.py              # source-free HEXA8 backend and exports
 ├── chamber_geometry.py                  # shared chamber values and validation
 ├── openfoam_export.py                   # OpenFOAM polyMesh and case export (also a CLI)
+├── lcl_flow.py                          # local cubic law solver and result files (also a CLI)
+├── lcl_postprocess.py                   # LCL field maps, profiles and flow curve
+├── lcl_gui.py                           # "LCL flow" tab and post-processing window
+├── lcl_castem.py                        # optional Cast3M backend of the LCL solver
 ├── surface_generation.py                # CSV, self-affine, and planar surface sources
 ├── castem_pipeline_gui_t13.py           # unchanged baseline GUI
 ├── bpm_cfx.ico                  # unchanged GUI icon
@@ -653,12 +684,14 @@ The template builds lines through the crack, derives local opening and extent, a
 │   ├── chambers/                # GUI/headless chamber example and validation
 │   ├── python-only-chambers/    # source-free equivalent and exact comparison
 │   ├── openfoam/                # mesh plus OpenFOAM case export
+│   ├── lcl/                     # local cubic law flow and fields
 │   ├── shaped-holes/            # circle/rectangle/triangle/polygon gallery
 │   ├── surfaces/                # legacy/advanced fractal and constant examples
 │   └── multiple-holes/          # verified two-hole configuration/output
 ├── docs/
 │   ├── assets/                  # authentic screenshots and diagrams
 │   ├── headless-runner.md
+│   ├── lcl-flow.md
 │   ├── openfoam-export.md
 │   ├── provisional-verification.md
 │   ├── python-hole-interpolation.md

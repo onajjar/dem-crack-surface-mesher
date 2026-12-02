@@ -35,6 +35,7 @@ from chamber_geometry import (
 )
 from characterization_gui import CharacterizationPanel
 from dataset_naming import parse_csv_set_metadata
+from lcl_gui import LCLPanel
 from mesh_frame import apply_output_frame, resolve_output_orientation
 from openfoam_export import (
     SUPPORTED_SPLITS,
@@ -302,12 +303,15 @@ class ScientificApp(PythonHoleInterpolationApp):
         self.notebook.add(self.characterization_tab, text="3  Characterization")
         self.notebook.add(self.run_tab, text="4  Run & results")
         self.notebook.add(self.fiss_tab, text="FISS flow")
+        self.lcl_tab = ttk.Frame(self.notebook, style="Scientific.TFrame", padding=14)
+        self.notebook.add(self.lcl_tab, text="LCL flow")
 
         self._build_input_tab()
         self._build_mesh_tab()
         self._build_characterization_tab()
         self._build_run_tab()
         self._build_fiss_tab()
+        self._build_lcl_tab()
 
         citation = ttk.Frame(shell, style="Scientific.TFrame")
         citation.pack(fill="x", padx=20, pady=(0, 10))
@@ -1395,6 +1399,25 @@ class ScientificApp(PythonHoleInterpolationApp):
         scroll.grid(row=0, column=1, sticky="ns")
         ttk.Button(log_card, text="Clear log", style="Quiet.TButton", command=self._clear_log).grid(row=1, column=0, sticky="e", pady=(8, 0))
         self._log("Scientific workbench ready. Load inputs or use the documented example.\n")
+
+    def _build_lcl_tab(self) -> None:
+        """Embed the local cubic law solver and its post-processing (see lcl_gui)."""
+
+        self.lcl_panel = LCLPanel(
+            self.lcl_tab,
+            surface_source=self._surface_source_from_ui,
+            workdir_provider=self._preflight_workdir,
+            castem_version_provider=self.castem_version_var.get,
+            log=self._log,
+        )
+        self.lcl_panel.pack(fill="both", expand=True)
+        self.protocol("WM_DELETE_WINDOW", self._close_window)
+
+    def _close_window(self) -> None:
+        """Close the Workbench; ask first while an LCL calculation is running."""
+
+        if self.lcl_panel.confirm_close():
+            self.destroy()
 
     def _build_fiss_tab(self) -> None:
         tab = self.fiss_tab

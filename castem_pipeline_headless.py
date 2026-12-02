@@ -30,6 +30,10 @@ from crack_characterization import (
     characterize_surface,
 )
 from dataset_naming import DatasetNaming, parse_csv_set_metadata
+from lcl_castem import find_castem
+from lcl_flow import LCLSettings, run_lcl
+from lcl_flow import result_summary as lcl_result_summary
+from lcl_flow import settings_from_mapping as lcl_settings_from_mapping
 from mesh_frame import SUPPORTED_OUTPUT_FRAMES, apply_output_frame, resolve_output_orientation
 from openfoam_export import (
     OpenFOAMSettings,
@@ -68,6 +72,7 @@ SUPPORTED_OPERATIONS = {
     "mesh_and_fiss",
     "characterize",
     "characterize_and_mesh",
+    "lcl",
 }
 SUPPORTED_MESH_MODES = {"python", "python_only", "reference"}
 SUPPORTED_FISS_MODELS = {
@@ -108,6 +113,8 @@ class HeadlessSetup:
     characterization: CharacterizationConfig
     synthetic: SyntheticConfig | None
     openfoam: OpenFOAMSettings | None = None
+    # Local cubic law stage: set by ``operation = lcl`` or ``[lcl] enabled = true``.
+    lcl: LCLSettings | None = None
     # Frame of the delivered BDF/STL/MED/OpenFOAM meshes: "deap" writes them in
     # the original DEAP axes of ``output_orientation`` (the fit orientation),
     # "fitted" keeps the fitting frame (crack plane x-y, opening z).
@@ -600,7 +607,21 @@ def load_setup(path: Path, *, surface_mode_override: str | None = None) -> Headl
             if mesh.getboolean("export_openfoam", fallback=False)
             else None
         ),
+        lcl=_build_lcl(parser, operation, run.get("castem_version", "25").strip()),
     )
+
+
+def _build_lcl(parser: ConfigParser, operation: str, castem_version: str) -> LCLSettings | None:
+    """The ``[lcl]`` settings when the local cubic law stage is requested."""
+
+    section = dict(parser["lcl"]) if parser.has_section("lcl") else {}
+    enabled = str(section.get("enabled", "false")).strip().lower()
+    if enabled not in {"1", "true", "yes", "on", "0", "false", "no", "off"}:
+        raise ValueError("[lcl] enabled must be true or false.")
+    if operation != "lcl" and enabled not in {"1", "true", "yes", "on"}:
+        return None
+    section.setdefault("castem_version", castem_version)
+    return lcl_settings_from_mapping(section)
 
 
 def _validate_fiss(fiss: baseline.FissSetup) -> None:
@@ -629,7 +650,7 @@ def validate_setup(
     if setup.operation not in SUPPORTED_OPERATIONS:
         raise ValueError(
             "operation must be mesh, fiss, both, mesh_and_fiss, characterize, "
-            "or characterize_and_mesh."
+            "characterize_and_mesh, or lcl."
         )
     if setup.mesh_mode not in SUPPORTED_MESH_MODES:
         raise ValueError("mesh mode must be python_only, python, or reference.")
@@ -733,6 +754,16 @@ def validate_setup(
         or _operation_uses_fiss(setup.operation)
     ):
         resolve_castem_exe(setup.castem_version)
+    if (
+        check_castem
+        and setup.lcl is not None
+        and setup.lcl.backend == "castem"
+        and find_castem(setup.lcl.castem_version) is None
+    ):
+        raise FileNotFoundError(
+            f"[lcl] backend = castem, but Cast3M {setup.lcl.castem_version} was not found "
+            "(use backend = python, or set CASTEM_PATH)."
+        )
     return points_per_hole
 
 
@@ -1188,6 +1219,16 @@ def main(argv: list[str] | None = None) -> int:
                 "length_unit": setup.characterization.length_unit,
                 "synthetic_generation": setup.synthetic is not None,
             }
+            if setup.lcl is not None:
+                summary["lcl_configuration"] = {
+                    "backend": setup.lcl.backend,
+                    "plane": setup.lcl.plane,
+                    "aperture": setup.lcl.aperture,
+                    "eta": setup.lcl.eta,
+                    "inlet_pressures_Pa": list(setup.lcl.inlet_pressures),
+                    "flow_direction": setup.lcl.flow_direction,
+                    "refinement": setup.lcl.refinement,
+                }
             summary["valid"] = True
             print(json.dumps(summary, indent=2))
             return 0
@@ -1236,6 +1277,20 @@ def main(argv: list[str] | None = None) -> int:
             if isinstance(mesh_result, dict) and not mesh_result.get("success"):
                 raise RuntimeError("Mesh run failed; FISS was not started.")
             summary["fiss"] = run_fiss(setup, executable, surface_grid)
+        if setup.lcl is not None:
+            # After the mesh and FISS stages, which may archive the working directory.
+            setup.workdir.mkdir(parents=True, exist_ok=True)
+            try:
+                lcl_result = run_lcl(
+                    surface_grid,
+                    setup.lcl,
+                    setup.workdir,
+                    base_directory=setup.config_path.parent,
+                    log=lambda message: print(message, end=""),
+                )
+                summary["lcl"] = lcl_result_summary(lcl_result)
+            except Exception as exc:
+                summary["lcl"] = {"success": False, "error": str(exc)}
         setup.workdir.mkdir(parents=True, exist_ok=True)
         report = setup.workdir / "headless-run-report.json"
         report.write_text(json.dumps(summary, indent=2), encoding="utf-8")
@@ -1243,7 +1298,7 @@ def main(argv: list[str] | None = None) -> int:
         success = all(
             not isinstance(value, dict) or value.get("success", True)
             for key, value in summary.items()
-            if key in {"characterization", "mesh", "fiss"}
+            if key in {"characterization", "mesh", "fiss", "lcl"}
         )
         return 0 if success else 1
     except Exception as exc:

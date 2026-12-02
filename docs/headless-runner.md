@@ -126,6 +126,10 @@ surface key.
   without resolving or starting Cast3M.
 - `operation = characterize_and_mesh` characterizes the same reconstructed
   surface first and continues to the selected mesh backend only after success.
+- `operation = lcl` runs only the local cubic law flow on the surface grid,
+  without Cast3M or Gmsh. With any other operation, `[lcl] enabled = true`
+  adds that stage after the mesh and FISS stages. See
+  [`lcl-flow.md`](lcl-flow.md) and [`examples/lcl`](../examples/lcl/README.md).
 - `mode = python` uses the accelerated conformal inflated-hole fill.
 - `mode = python_only` builds the complete HEXA8 volume, holes, and optional
   chambers in Python without a mesh template, Cast3M, or Gmsh.

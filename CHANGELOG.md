@@ -6,6 +6,23 @@ All notable repository-level changes are documented here. This project follows t
 
 ### Added
 
+- Local cubic law (LCL) flow inside the tool (`lcl_flow.py`,
+  `lcl_postprocess.py`, `lcl_gui.py`): a new **LCL flow** tab, the headless
+  `operation = lcl` and `[lcl]` section, and a command line. It solves
+  `div(K grad P^2) = 0` (ideal gas) or `div(K grad P) = 0` (incompressible) on
+  the surface grid with bilinear finite elements, on the inclined mid-surface
+  (`K = e^3/12 sqrt(det G) G^-1`) or the projected plane, with the wall-normal
+  or vertical opening, contact handling, in-plane refinement and a grid
+  convergence report. A modification factor `eta` scales `K`: a constant, an
+  expression of the local opening, a table, or separate `eta_x` and `eta_y`.
+  **Post-process results** shows the pressure, temperature and velocity fields
+  (maps with streamlines, 3D mid-surface), profiles along the flow and the flow
+  curve; results are written as HDF5, JSON, CSV and PNG. An optional thermal
+  entry model handles a gas entering at another temperature. With
+  `backend = castem` the same problem is solved by Cast3M when it is installed
+  (`lcl_castem.py`), and checked against the built-in solver. See
+  `docs/lcl-flow.md` and `examples/lcl/`.
+
 - Mesh outputs in the original DEAP axes (`mesh_frame.py`, default
   `[mesh] output_frame = deap`, Scientific Workbench "Mesh coordinates"). The
   fit reorients the crack to plane `x-y` and opening `z`; the delivered BDF,
