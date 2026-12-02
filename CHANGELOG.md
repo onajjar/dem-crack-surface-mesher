@@ -114,6 +114,7 @@ All notable repository-level changes are documented here. This project follows t
 
 ### Changed
 
+- The workflow figure in the README is drawn with PlantUML from `docs/workflow.puml` and now shows the LCL flow branch; `scripts/render_workflow.py` rebuilds it. The Mermaid source `docs/workflow.mmd` is removed.
 - Made source-free Python-only HEXA8 the Workbench default and disabled the
   Cast3M DGIBI path/browser, launcher version, and Gmsh controls until a Cast3M
   backend is selected.
