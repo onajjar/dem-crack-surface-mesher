@@ -163,6 +163,17 @@ exports from memory; Cast3M runs are exported from their BDF files in a
 background thread. A failed export is reported and leaves the mesh in place.
 See the [OpenFOAM export guide](openfoam-export.md).
 
+The **LCL flow** tab solves the local cubic law on the surface selected in
+tab 1, without a 3D mesh. It sets the plane of the permeability tensor
+(inclined or projected), the opening (wall-normal or vertical), the
+modification factor `eta` (constant, power law, expression or table, with a
+live preview over the opening histogram), the fluid, the pressures, the
+temperatures, the flow direction, the refinement and the solver (built-in, or
+Cast3M when its launcher is found). **Run LCL simulation** works in a
+background thread; **Post-process results** opens the pressure, temperature and
+velocity fields, the profiles along the flow and the flow curve. See the
+[LCL guide](lcl-flow.md).
+
 ## Generated surfaces
 
 DEAP mode reconstructs the selected connected crack component from

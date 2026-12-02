@@ -10,6 +10,7 @@
 | [Raw DEAP applications](deap/README.md) | 0 | raw HDF5 + MATLAB reference CSVs |
 | [Minimal Docker run](docker/README.md) | 0 | ignored generated files under `container-output/` |
 | [OpenFOAM case export](openfoam/README.md) | 2 | ignored mesh and OpenFOAM case under `_runtime/` |
+| [Local cubic law flow](lcl/README.md) | 0 | ignored fields and figures under `_runtime/` |
 
 ## Shared input summary
 
