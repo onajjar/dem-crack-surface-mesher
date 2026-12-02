@@ -1,0 +1,94 @@
+@startuml workflow
+' Workflow of the DEM Crack Surface Mesher.
+' Rebuild docs/assets/workflow.png with: python scripts/render_workflow.py
+
+top to bottom direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultTextAlignment center
+skinparam roundCorner 0
+skinparam linetype ortho
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam ArrowColor #222222
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor #222222
+  BorderThickness 1
+}
+skinparam rectangle<<step>> {
+  BackgroundColor #EEEEEE
+}
+skinparam frame {
+  BorderColor #888888
+  BorderThickness 1
+  FontSize 12
+}
+hide stereotype
+
+frame "Surface source" {
+  rectangle "CSV matrices" as csv
+  rectangle "Raw DEAP HDF5" as deap
+  rectangle "Quadratic LOESS fit" as fit
+  rectangle "Directional\nfractal walls" as fractal
+  rectangle "Constant planes" as planes
+}
+
+rectangle "**Canonical surface**\nxrange, yrange, zfit_zmin, zfit_zmax" <<step>> as canonical
+rectangle "**Scientific Workbench** or headless runner\nvalidation, naming, run folder" <<step>> as workbench
+
+rectangle "**Characterization**" <<step>> as character
+rectangle "Aperture, tortuosity,\nroughness, Hurst exponent,\nhydraulic proxies" as metrics
+rectangle "Report and figures,\noptional synthetic surface" as report
+
+rectangle "**Mesh**" <<step>> as mesh
+rectangle "Python-only\nNumPy HEXA8 mesher" as pymesh
+rectangle "Cast3M\npatched DGIBI run" as c3mesh
+rectangle "Volume and boundary BDF" as bdf
+rectangle "Combined BDF, MED, STL,\nOpenFOAM case" as exports
+
+rectangle "**LCL flow**" <<step>> as lcl
+rectangle "Built-in solver\nfinite elements" as lclpy
+rectangle "Cast3M\ngenerated deck" as lclc3m
+rectangle "Mass flow,\nhydraulic opening" as lclscalars
+rectangle "Pressure, temperature\nand velocity fields" as lclfields
+
+rectangle "**FISS flow**" <<step>> as fiss
+rectangle "Model, gas,\nboundary conditions" as fisssetup
+rectangle "Cast3M FISS run" as fissrun
+rectangle "Profiles and totals,\nplots, HDF5" as fissout
+
+deap --> fit
+csv --> canonical
+fit --> canonical
+fractal --> canonical
+planes --> canonical
+canonical --> workbench
+
+workbench --> character
+workbench --> mesh
+workbench --> lcl
+workbench --> fiss
+
+character --> metrics
+metrics --> report
+
+mesh --> pymesh
+mesh --> c3mesh
+pymesh --> bdf
+c3mesh --> bdf
+bdf --> exports
+
+lcl --> lclpy
+lcl --> lclc3m
+lclpy --> lclscalars
+lclc3m --> lclscalars
+lclscalars --> lclfields
+
+fiss --> fisssetup
+fisssetup --> fissrun
+fissrun --> fissout
+@enduml

@@ -69,38 +69,9 @@ GitHub-compatible citation metadata are provided in
 
 ## Workflow
 
-```mermaid
-flowchart LR
-    A[CSV files] --> B[Surface source]
-    A1[Raw DEAP HDF5] --> A4[Python quadratic LOESS fit]
-    A4 --> B
-    A2[Directional fractal walls] --> B
-    A3[Constant Z planes] --> B
-    B --> C[Four canonical matrices]
-    C --> P{Characterize?}
-    P -->|Yes| Q[Aperture, tortuosity, roughness, Hurst and hydraulic proxies]
-    Q --> R[Reports, figures and optional synthetic CSV surface]
-    P -->|No| D[GUI or headless runner]
-    Q --> D
-    D --> S{Mesh backend}
-    S -->|Python-only default| Y[NumPy HEXA8 mesher]
-    S -->|Bulk Python or reference| E[Patch DGIBI Main Program]
-    C --> F[Cast3M mesh run]
-    E --> F
-    Y --> G[Volume and boundary BDFs]
-    F --> G
-    G --> H{Optional outputs}
-    H --> I[Combined BDF]
-    H --> J[MED / STL]
-    G --> K[Gmsh preview]
-    D --> L[Optional FISS setup]
-    C --> L
-    L --> M[Cast3M FISS run]
-    M --> N[TXT results]
-    N --> O[Plots / HDF5]
-```
+![Workflow: surface sources, canonical surface and Workbench, then characterization, mesh, LCL flow and FISS flow](docs/assets/workflow.png)
 
-The same diagram is available as a [PNG](docs/assets/workflow.png) and editable [Mermaid source](docs/workflow.mmd).
+Each branch below the Workbench is optional and runs from the same canonical surface. The figure is drawn with PlantUML from [docs/workflow.puml](docs/workflow.puml).
 
 ## Surface source modes
 
@@ -699,7 +670,7 @@ The template builds lines through the crack, derives local opening and extent, a
 │   ├── scientific-workbench.md
 │   ├── single-mesh-source.md
 │   ├── source-audit.md
-│   └── workflow.mmd
+│   └── workflow.puml
 ├── scripts/                     # baseline verification and visual tooling
 ├── tests/                       # non-invasive structural/hash tests
 └── .github/workflows/ci.yml
@@ -737,6 +708,11 @@ The visual tools are intentionally separate from the GUI runtime dependencies:
 
 ```powershell
 python -m pip install -r requirements-visuals.txt -c constraints-baseline.txt
+```
+
+The workflow figure is rendered by PlantUML, which needs Java and Graphviz. Put `plantuml` on `PATH`, or set `PLANTUML_JAR` to the path of `plantuml.jar`, then:
+
+```powershell
 python scripts\render_workflow.py
 ```
 

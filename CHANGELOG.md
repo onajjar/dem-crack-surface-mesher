@@ -116,6 +116,7 @@ All notable repository-level changes are documented here. This project follows t
 
 ### Changed
 
+- The workflow figure in the README is drawn with PlantUML from `docs/workflow.puml` and now shows the LCL flow branch; `scripts/render_workflow.py` rebuilds it. The Mermaid source `docs/workflow.mmd` is removed.
 - Made Linux setup discover `PYTHON_BIN`, `python3`, or Conda's `python`, reject
   unsupported Python versions, and remain repository-relative; removed the
   Windows README's dependency on the optional `py` launcher.
