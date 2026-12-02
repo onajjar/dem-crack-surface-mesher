@@ -1,8 +1,9 @@
 # DEM Crack Surface Mesher
 
 Research software for reconstructing and characterizing three-dimensional
-crack surfaces from discrete-element (DEM) data, generating CFD-ready meshes,
-and preparing NASTRAN BDF models for leakage and flow studies.
+crack surfaces from discrete-element (DEM) data, generating CFD-ready meshes
+as NASTRAN BDF models or OpenFOAM cases, and computing crack flow with the
+local cubic law for leakage studies.
 
 [![Windows branch](https://img.shields.io/badge/Windows-current%20version-0078D4?logo=windows)](https://github.com/onajjar/dem-crack-surface-mesher/tree/windows)
 [![Linux branch](https://img.shields.io/badge/Linux-native%20port-FCC624?logo=linux&logoColor=black)](https://github.com/onajjar/dem-crack-surface-mesher/tree/linux)
@@ -116,15 +117,32 @@ DEAP example datasets.
   backend.
 - Model circular and shaped through-holes, inlet/outlet chambers, and graded
   mesh regions.
-- Export NASTRAN BDF, MED, and STL data for downstream CFD workflows.
+- Export NASTRAN BDF, MED, and STL data for downstream CFD workflows. Meshes
+  of fitted DEAP surfaces are written in the
+  [original DEAP axes](https://github.com/onajjar/dem-crack-surface-mesher/blob/linux/docs/mesh-coordinate-frame.md)
+  by default.
+- Export any mesh as a ready-to-run
+  [OpenFOAM case](https://github.com/onajjar/dem-crack-surface-mesher/blob/linux/docs/openfoam-export.md)
+  (OpenFOAM.com or OpenFOAM.org) with named patches, cell zones, and flow-rate
+  monitors.
+- Solve the
+  [local cubic law (LCL)](https://github.com/onajjar/dem-crack-surface-mesher/blob/linux/docs/lcl-flow.md)
+  on the crack surface inside the tool: mass flow, hydraulic opening, and
+  pressure, temperature, and velocity fields, on the projected or the inclined
+  plane, with a modification factor `eta` that can depend on the opening. The
+  built-in solver needs no external program; Cast3M can solve the same problem
+  when it is installed.
 - Optionally evaluate crack flow with Cast3M's `FISS` operator.
 
 ## Scientific workflow
 
-[![Scientific workflow from crack-surface data to CFD-ready meshes and optional FISS flow results](docs/assets/workflow.png)](docs/assets/workflow.png)
+[![Scientific workflow: surface sources, canonical surface and Workbench, then characterization, mesh, LCL flow and FISS flow](docs/assets/workflow.png)](docs/assets/workflow.png)
 
-The solid path covers mesh conversion with the Python-only default or Cast3M;
-the dashed path covers the optional FISS flow calculation.
+Every surface source gives the same canonical surface. From the Scientific
+Workbench or the headless runner, each branch is optional: characterization,
+meshing with the Python-only default or Cast3M, the LCL flow calculation, and
+the FISS flow calculation. The figure is drawn with PlantUML from
+[`docs/workflow.puml`](https://github.com/onajjar/dem-crack-surface-mesher/blob/linux/docs/workflow.puml).
 
 ## Citation
 
