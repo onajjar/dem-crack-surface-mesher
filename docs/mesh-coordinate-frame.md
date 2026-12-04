@@ -41,6 +41,14 @@ original DEAP axes, so the crack lies in the plane it had in the DEAP model:
 converted files; running the conversion twice changes nothing (the BDF comment
 and the recorded file stamps are checked).
 
+Boundary names are not renamed: `surf_xmin`, `surf_xmax`, `surf_ymin`,
+`surf_ymax`, `surf_min`/`surf_max` (lower and upper crack walls) and the
+OpenFOAM `inlet`, `outlet`, `sideWalls`, `lowerWall` and `upperWall` patches
+keep their **fitted-frame** meaning. With the default `ZX` orientation, for
+example, `surf_xmin` (fitted `x` minimum) is the face at the DEAP `Z` minimum,
+and `surf_ymin` the face at the DEAP `X` minimum; use the table above to
+translate.
+
 `output_frame = fitted` keeps the fitting frame (crack plane `x-y`, opening `z`).
 Fractal and constant generated surfaces have no DEAP frame and are always
 written in the fitted frame.

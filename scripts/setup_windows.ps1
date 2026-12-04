@@ -13,6 +13,25 @@ $constraintsPath = Join-Path $projectRoot "constraints-baseline.txt"
 $venvPath = Join-Path $projectRoot ".venv"
 $venvPython = Join-Path $venvPath "Scripts\python.exe"
 $minimumVersion = [Version]"3.10"
+$smartAppControlHint = @"
+Smart App Control can block unsigned native modules, including the h5py
+modules that pip installs; DEAP fitting and HDF5 results then fail in .venv.
+If that happens, use the signed Conda packages instead:
+  conda env create -f environment-windows.yml
+  conda activate dem-crack-mesher
+See "Smart App Control" in README.md.
+"@
+
+function Get-SmartAppControlState {
+    # 0 = off, 1 = on (enforced), 2 = evaluation; $null when not available.
+    try {
+        $policy = Get-ItemProperty -LiteralPath "HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy" `
+            -Name "VerifiedAndReputablePolicyState" -ErrorAction Stop
+        return [int]$policy.VerifiedAndReputablePolicyState
+    } catch {
+        return $null
+    }
+}
 
 function Resolve-ApplicationPaths {
     param(
@@ -107,10 +126,10 @@ if ($null -eq $selectedPython) {
     $details = if ($rejections.Count) { "`n" + ($rejections -join "`n") } else { "" }
     throw @"
 Python 3.10 or newer was not found.$details
-Install Python, or create a Conda environment with:
-  conda create -n dem-crack-mesher python=3.11
+Install Python and run this script again, or create the Conda environment,
+which needs no further setup:
+  conda env create -f environment-windows.yml
   conda activate dem-crack-mesher
-Then run this script again.
 Or use the container workflow without host Python:
   docker compose build
   docker compose run --rm mesher --headless examples/docker/constant-planes.ini --validate-only
@@ -119,6 +138,11 @@ Or use the container workflow without host Python:
 
 Write-Host "Project root: $projectRoot"
 Write-Host "Selected Python: $($selectedPython.Command) ($($selectedPython.Version))"
+
+$smartAppControlOn = (Get-SmartAppControlState) -eq 1
+if ($smartAppControlOn) {
+    Write-Warning "Smart App Control is on.`n$smartAppControlHint"
+}
 
 if ($CheckOnly) {
     Write-Host "Setup check passed. No environment was created."
@@ -152,6 +176,14 @@ if ($LASTEXITCODE -ne 0) {
 & $venvPython -m pip install --no-user -r $requirementsPath -c $constraintsPath
 if ($LASTEXITCODE -ne 0) {
     throw "Runtime dependency installation failed."
+}
+
+# Installing is not enough: Windows code integrity can refuse to load the
+# installed native modules, which only shows up at import time.
+& $venvPython -c "import h5py, matplotlib, meshio, numpy, pywt, scipy; print('Import check passed.')"
+if ($LASTEXITCODE -ne 0) {
+    $reason = if ($smartAppControlOn) { "`n$smartAppControlHint" } else { "" }
+    throw "The dependencies installed, but Python could not import them.$reason"
 }
 
 Write-Host "Windows environment is ready."

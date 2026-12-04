@@ -351,6 +351,11 @@ class LCLPanel(ttk.Frame):
         self._poll_job: str | None = None
         self._loading = False
         self._extra = hidden_options(LCLSettings())
+        # Cast3M launchers by version, looked up off the Tk thread: finding a
+        # Linux Cast3M in WSL can take seconds, or a minute when WSL is busy.
+        self._castem_found: dict[str, Path | None] = {}
+        self._castem_lookups: dict[str, tuple[threading.Thread, list[Path | None]]] = {}
+        self._castem_job: str | None = None
         self._build_variables()
         self._build_interface()
         self._refresh_states()
@@ -362,7 +367,8 @@ class LCLPanel(ttk.Frame):
 
         _cancel_job(self, self._poll_job)
         _cancel_job(self, self._preview_job)
-        self._poll_job = self._preview_job = None
+        _cancel_job(self, self._castem_job)
+        self._poll_job = self._preview_job = self._castem_job = None
         _cancel_idle_draw(getattr(self, "preview_canvas", None))
         super().destroy()
 
@@ -860,8 +866,52 @@ class LCLPanel(ttk.Frame):
         )
         gas = str(self.vars["fluid"].get()) == "ideal_gas"
         self.density_entry.configure(state="disabled" if gas else "normal")
-        version = str(self.vars["castem_version"].get()).strip()
-        executable = find_castem(version) if version.isdigit() else None
+        self._refresh_castem_status(str(self.vars["castem_version"].get()).strip())
+
+    def _refresh_castem_status(self, version: str) -> None:
+        if not version.isdigit():
+            self._show_castem_status(version, None)
+            return
+        if version in self._castem_found:
+            self._show_castem_status(version, self._castem_found[version])
+            return
+        self.castem_radio.configure(state="disabled")
+        self.castem_status_var.set(f"Looking for Cast3M {version}...")
+        if version in self._castem_lookups:
+            return
+        result: list[Path | None] = []
+
+        def lookup() -> None:
+            try:
+                result.append(find_castem(version))
+            except Exception:  # noqa: BLE001 - shown as "not found"
+                result.append(None)
+
+        thread = threading.Thread(target=lookup, name=f"cast3m-{version}", daemon=True)
+        self._castem_lookups[version] = (thread, result)
+        thread.start()
+        if self._castem_job is None:
+            self._castem_job = self.after(200, self._collect_castem_lookups)
+
+    def _collect_castem_lookups(self) -> None:
+        self._castem_job = None
+        pending = False
+        for version, (thread, result) in list(self._castem_lookups.items()):
+            if thread.is_alive():
+                pending = True
+                continue
+            del self._castem_lookups[version]
+            self._castem_found[version] = result[0] if result else None
+        try:
+            current = str(self.vars["castem_version"].get()).strip()
+            if current in self._castem_found:
+                self._show_castem_status(current, self._castem_found[current])
+            if pending:
+                self._castem_job = self.after(200, self._collect_castem_lookups)
+        except tk.TclError:  # the panel was closed meanwhile
+            pass
+
+    def _show_castem_status(self, version: str, executable: Path | None) -> None:
         if executable is None:
             self.castem_radio.configure(state="disabled")
             self.castem_status_var.set(
@@ -872,7 +922,16 @@ class LCLPanel(ttk.Frame):
                 self.vars["backend"].set("python")
         else:
             self.castem_radio.configure(state="normal")
-            self.castem_status_var.set(f"Found: {executable}")
+            if executable.name.lower().endswith("-wsl.cmd"):
+                from platform_runtime import describe_castem_launcher
+
+                details = describe_castem_launcher(executable)
+                self.castem_status_var.set(
+                    f"Found in WSL ({details.get('distribution', '?')}): "
+                    f"{details.get('linux_launcher', executable)}"
+                )
+            else:
+                self.castem_status_var.set(f"Found: {executable}")
 
     def _set_summary(self, text: str) -> None:
         self.summary_text.configure(state="normal")
@@ -966,10 +1025,21 @@ class LCLPanel(ttk.Frame):
             settings = self.settings()
             workdir = Path(self.workdir_provider())
             source = self.surface_source()
-            if settings.backend == "castem" and find_castem(settings.castem_version) is None:
-                raise FileNotFoundError(
-                    f"Cast3M {settings.castem_version} was not found; choose the built-in solver."
+            if settings.backend == "castem":
+                version = str(settings.castem_version)
+                if version in self._castem_lookups:
+                    raise RuntimeError(
+                        f"Still looking for Cast3M {version}; try again in a moment."
+                    )
+                found = (
+                    self._castem_found[version]
+                    if version in self._castem_found
+                    else find_castem(version)
                 )
+                if found is None:
+                    raise FileNotFoundError(
+                        f"Cast3M {version} was not found; choose the built-in solver."
+                    )
         except Exception as exc:
             messagebox.showerror("LCL settings", str(exc), parent=self)
             return

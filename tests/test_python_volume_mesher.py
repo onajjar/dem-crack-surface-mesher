@@ -1,11 +1,11 @@
 from dataclasses import replace
 from pathlib import Path
-from uuid import uuid4
 
 import numpy as np
 import pytest
 
 import castem_pipeline_gui_t13 as baseline
+import castem_pipeline_headless as headless
 from castem_pipeline_headless import load_setup, validate_setup
 from python_hole_interpolation import HoleGeometry, load_surface_csvs
 from python_volume_mesher import (
@@ -77,7 +77,7 @@ def test_python_only_example_has_no_mesh_source_or_external_solver_requirement(
     setup = load_setup(CONFIG)
     surface = build_surface_grid(setup.surface_source)
     monkeypatch.setattr(
-        baseline,
+        headless,
         "resolve_castem_exe",
         lambda _version: (_ for _ in ()).throw(
             AssertionError("Cast3M must not be resolved")
@@ -161,9 +161,9 @@ def test_python_only_chamber_topology_matches_reviewed_reference_counts() -> Non
     )
 
 
-def test_python_only_no_hole_writes_bdf_med_and_preview() -> None:
+def test_python_only_no_hole_writes_bdf_med_and_preview(tmp_path) -> None:
     meshio = pytest.importorskip("meshio")
-    workdir = ROOT / "_runtime" / "test-python-volume-mesher" / uuid4().hex
+    workdir = tmp_path / "test-python-volume-mesher"
     x_axis = np.linspace(-0.4, 0.4, 3)
     y_axis = np.linspace(-0.3, 0.3, 3)
     x, y = np.meshgrid(x_axis, y_axis)

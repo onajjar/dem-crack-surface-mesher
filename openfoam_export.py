@@ -1923,8 +1923,16 @@ def _write_allrun(
     _write_text(
         case / "Allclean",
         "#!/bin/sh\n# Remove solver results; keeps the mesh, 0/ and the dictionaries.\n"
-        'cd "${0%/*}" || exit 1\n'
-        "rm -rf processor* postProcessing log.* [1-9]* 0.[0-9]* constant/polyMesh/sets\n",
+        'cd "$(dirname "$0")" || exit 1\n'
+        "rm -rf processor* postProcessing log.* constant/polyMesh/sets\n"
+        "# Time directories only (1, 100, 0.5, 1e-05, 2.5e+03); never 0, 0.orig or user files.\n"
+        "for d in */; do\n"
+        '  d=${d%/}\n'
+        '  [ -d "$d" ] || continue\n'
+        "  printf '%s\\n' \"$d\" | grep -Eq '^([0-9]+[.]?[0-9]*|[.][0-9]+)([eE][-+]?[0-9]+)?$' || continue\n"
+        "  printf '%s\\n' \"$d\" | grep -Eq '^0*[.]?0*([eE][-+]?[0-9]+)?$' && continue\n"
+        '  rm -rf -- "$d"\n'
+        "done\n",
     )
     try:
         (case / "Allclean").chmod(0o755)

@@ -137,8 +137,8 @@ def test_chamber_outputs_are_required_only_when_enabled() -> None:
     assert set(CHAMBER_OUTPUT_NAMES).isdisjoint(expected_mesh_output_names(params))
 
 
-def test_chamber_stl_mapping_includes_every_named_surface() -> None:
-    output = ROOT / "_runtime" / "test-chamber-stl-mapping"
+def test_chamber_stl_mapping_includes_every_named_surface(tmp_path) -> None:
+    output = tmp_path / "test-chamber-stl-mapping"
     pairs = boundary_output_pairs(
         output,
         hole_count=2,

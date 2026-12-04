@@ -223,7 +223,12 @@ run fails when the export fails.
 python.exe .\castem_pipeline_gui_scientific.py --headless .\examples\openfoam\run.ini
 ```
 
-Run the written case with OpenFOAM in WSL or Docker (`wsl sh ./Allrun` from the case folder).
+`run_openfoam = true` in `[mesh]` also runs the written case: natively on
+Linux, and on Windows with OpenFOAM in a WSL 2 distribution (see
+[Windows and WSL](windows-wsl.md)). The run summary (completion, final time,
+`flowRate_<patch>` values, log) is stored under `mesh.openfoam.run`, and the
+run fails when OpenFOAM does not finish. Without it, run the case yourself
+(`./Allrun` in the case folder, `wsl sh ./Allrun` on Windows).
 
 ## Mesh coordinate frame
 

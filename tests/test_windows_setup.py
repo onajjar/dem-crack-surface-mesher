@@ -23,6 +23,38 @@ def test_windows_setup_is_repository_relative_and_launcher_agnostic() -> None:
     assert "C:\\Windows\\System32" in readme
 
 
+def test_windows_conda_environment_matches_recorded_constraints() -> None:
+    """environment-windows.yml must pin the same versions as the constraints."""
+
+    constraints = {}
+    for line in (ROOT / "constraints-baseline.txt").read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if "==" in line:
+            name, version = line.split("==", 1)
+            constraints[name.strip().lower()] = version.strip()
+
+    conda, pip = {}, {}
+    for line in (ROOT / "environment-windows.yml").read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].rstrip()
+        if line.startswith("  - ") and "=" in line:  # conda dependency
+            name, version = line[4:].split("=", 1)
+            conda[name.lower()] = version
+        elif line.startswith("      - ") and "==" in line:  # pip dependency
+            name, version = line[8:].split("==", 1)
+            pip[name.lower()] = version
+
+    # Compiled dependencies must come from conda: its binaries are signed, so
+    # Smart App Control loads them; the PyPI h5py wheel is unsigned and blocked.
+    assert {"numpy", "scipy", "matplotlib", "h5py", "pywavelets"} <= set(conda)
+    assert set(pip) == {"meshio"}
+
+    pinned = {**conda, **pip}
+    shared = set(constraints) & set(pinned)
+    assert {name: pinned[name] for name in shared} == {
+        name: constraints[name] for name in shared
+    }
+
+
 @pytest.mark.skipif(os.name != "nt", reason="PowerShell setup is Windows-specific")
 def test_windows_setup_check_works_outside_the_repository() -> None:
     system_directory = Path(os.environ["WINDIR"]) / "System32"

@@ -345,6 +345,26 @@ def settings_from_mapping(values: Mapping[str, object], **overrides: object) -> 
     return LCLSettings(**kwargs).validated()
 
 
+def _json_safe(value):
+    """Copy ``value`` with non-finite floats (incl. numpy scalars/arrays) as None."""
+    if isinstance(value, Mapping):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, np.ndarray):
+        return _json_safe(value.tolist())
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, np.generic):
+        value = value.item()
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
+
+
+def strict_json_dumps(value, **kwargs) -> str:
+    """Serialize as strict JSON: NaN/Infinity become null."""
+    return json.dumps(_json_safe(value), allow_nan=False, **kwargs)
+
+
 def settings_to_mapping(settings: LCLSettings) -> dict[str, str]:
     """String values for an INI ``[lcl]`` section."""
 
@@ -2061,7 +2081,7 @@ def write_results(
         "settings": settings_to_mapping(settings),
         **result.summary,
     }
-    summary_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    summary_path.write_text(strict_json_dumps(payload, indent=2) + "\n", encoding="utf-8")
     files["summary"] = str(summary_path)
 
     curve_path = directory / FLOW_CURVE_FILE
@@ -2318,7 +2338,7 @@ def main(argv: list[str] | None = None) -> int:
             report["grid_convergence"] = grid_convergence(
                 x, y, zmin, zmax, settings, levels=levels, base_directory=base_directory
             )
-        print(json.dumps(report, indent=2))
+        print(strict_json_dumps(report, indent=2))
         return 0
     except Exception as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

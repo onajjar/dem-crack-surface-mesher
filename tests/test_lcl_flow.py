@@ -579,6 +579,31 @@ def test_results_round_trip(tmp_path):
         lcl.load_results(tmp_path / "other.h5")
 
 
+def test_summary_json_is_strict_when_a_value_is_not_finite(tmp_path):
+    x, y, zmin, zmax = plates()
+    surface = type("Surface", (), {"x": x, "y": y, "zmin": zmin, "zmax": zmax})()
+    settings = LCLSettings(write_csv=False, write_figures=False)
+    result = lcl.run_lcl(surface, settings, tmp_path / "first")
+    result.summary["thermal_entry_length_m"] = math.inf
+    result.summary["hydraulic_opening_m"] = np.float64("nan")
+    result.summary["listed"] = [np.float64("-inf"), 1.5]
+    folder = tmp_path / "strict"
+    folder.mkdir()
+    lcl.write_results(result, folder)
+
+    text = (folder / lcl.SUMMARY_FILE).read_text(encoding="utf-8")
+    assert "NaN" not in text and "Infinity" not in text
+
+    def refuse(constant):
+        raise AssertionError(f"non-standard JSON constant {constant}")
+
+    summary = json.loads(text, parse_constant=refuse)
+    assert summary["thermal_entry_length_m"] is None
+    assert summary["hydraulic_opening_m"] is None
+    assert summary["listed"] == [None, 1.5]
+    assert math.isinf(result.summary["thermal_entry_length_m"])  # in-memory value untouched
+
+
 def test_bundled_surface_is_solved_consistently():
     x, y, zmin, zmax = example_surface()
     inclined = solve_lcl(x, y, zmin, zmax, LCLSettings())

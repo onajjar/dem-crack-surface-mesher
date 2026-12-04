@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from uuid import uuid4
 
 import numpy as np
 import pytest
@@ -67,8 +66,8 @@ def test_requested_stl_comments_every_native_cast3m_sort_statement() -> None:
     assert active_native_stl_sort_lines(template)
 
 
-def test_boundary_bdf_export_is_high_precision_and_skips_exact_degeneracy() -> None:
-    workdir = ROOT / "_runtime" / "test-stl-export" / uuid4().hex
+def test_boundary_bdf_export_is_high_precision_and_skips_exact_degeneracy(tmp_path) -> None:
+    workdir = tmp_path / "test-stl-export"
     workdir.mkdir(parents=True)
     content = _boundary_bdf()
     for source, _target in boundary_output_pairs(workdir, hole_count=0):
@@ -110,8 +109,8 @@ def test_boundary_bdf_export_is_high_precision_and_skips_exact_degeneracy() -> N
     assert np.ptp(vertices[:, :, 2]) > 0.0
 
 
-def test_boundary_export_reads_each_compact_python_bdf_grid() -> None:
-    workdir = ROOT / "_runtime" / "test-compact-stl-export" / uuid4().hex
+def test_boundary_export_reads_each_compact_python_bdf_grid(tmp_path) -> None:
+    workdir = tmp_path / "test-compact-stl-export"
     workdir.mkdir(parents=True)
     pairs = boundary_output_pairs(workdir, hole_count=0)
     expected_z: dict[Path, float] = {}

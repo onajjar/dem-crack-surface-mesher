@@ -1,6 +1,10 @@
 """Optional Cast3M backend of the local cubic law solver."""
 
 import dataclasses
+import os
+import subprocess
+import tempfile
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -13,7 +17,71 @@ from lcl_flow import LCLSettings, solve_lcl
 CASTEM_VERSION = next(
     (version for version in ("25", "26", "24", "23") if lcl_castem.find_castem(version)), None
 )
-needs_castem = pytest.mark.skipif(CASTEM_VERSION is None, reason="Cast3M is not installed")
+_PROBE = {}
+
+
+def _probe_castem() -> str | None:
+    """``None`` when a trivial deck runs on the launcher the tests use, else the reason."""
+
+    if CASTEM_VERSION is None:
+        return "Cast3M is not installed"
+    if "reason" not in _PROBE:
+        _PROBE["reason"] = _run_probe_deck()
+    return _PROBE["reason"]
+
+
+def _run_probe_deck() -> str | None:
+    executable, command = lcl_castem.castem_launcher(CASTEM_VERSION)
+    output = ""
+    with tempfile.TemporaryDirectory(prefix="lcl_castem_probe_") as folder:
+        deck = Path(folder) / "probe.dgibi"
+        deck.write_text("MESS 'PROBE_OK';\nFIN;\n", encoding="ascii", newline="\n")
+        log = Path(folder) / "probe.log"
+        try:
+            # log to a file, not a pipe: a killed launcher's children would keep a pipe open
+            with log.open("wb") as stream:
+                subprocess.run(
+                    command(deck),
+                    cwd=folder,
+                    stdin=subprocess.DEVNULL,
+                    stdout=stream,
+                    stderr=subprocess.STDOUT,
+                    timeout=120,
+                    env=dict(os.environ),
+                    check=False,
+                )
+        except subprocess.TimeoutExpired:
+            output = "timed out after 120 s\n"
+        except OSError as exc:
+            output = f"{type(exc).__name__}: {exc}\n"
+        output += log.read_text(encoding="utf-8", errors="replace")
+    # Cast3M echoes the deck, so the message itself must appear on a line without MESS.
+    if any("PROBE_OK" in line and "MESS" not in line.upper() for line in output.splitlines()):
+        return None
+    # Keep readable lines only: the console banner is drawn with OEM box characters.
+    readable = [
+        text
+        for text in (
+            "".join(ch for ch in line if " " <= ch <= "~").strip(" |")
+            for line in output.splitlines()
+        )
+        if sum(ch.isalpha() for ch in text) >= 3
+    ]
+    tail = "\n".join(readable[-8:]) or "(no output)"
+    return (
+        f"Cast3M launcher {executable} exists but could not run a trivial deck "
+        f"(blocked or broken install?). Last output:\n{tail}"
+    )
+
+
+@pytest.fixture
+def castem_runnable():
+    reason = _probe_castem()
+    if reason is not None:
+        pytest.skip(reason)
+
+
+needs_castem = pytest.mark.usefixtures("castem_runnable")
 
 
 def test_deck_rendering():
@@ -48,6 +116,7 @@ def test_log_parsing():
 
 def test_missing_launcher_and_small_grids(tmp_path, monkeypatch):
     monkeypatch.delenv("CASTEM_PATH", raising=False)  # it overrides the version search
+    monkeypatch.setenv("CASTEM_BACKEND", "native")  # a missing Windows launcher, not WSL
     assert lcl_castem.find_castem("99") is None
     ones = np.ones((1, 3))
     with pytest.raises(ValueError, match="2 x 2"):
@@ -185,10 +254,10 @@ def test_the_deck_is_passed_to_the_windows_shell_by_name(monkeypatch, tmp_path):
     except ImportError:  # Windows checkout: launcher rules of the baseline module
         import castem_pipeline_gui_t13 as baseline
 
-        monkeypatch.setattr(baseline, "resolve_castem_exe", lambda version: launcher)
+        monkeypatch.setattr(baseline, "resolve_castem_exe", lambda version, **kwargs: launcher)
     else:
         native = platform_runtime.castem_command
-        monkeypatch.setattr(platform_runtime, "resolve_castem_exe", lambda version: launcher)
+        monkeypatch.setattr(platform_runtime, "resolve_castem_exe", lambda version, **kwargs: launcher)
         monkeypatch.setattr(
             platform_runtime,
             "castem_command",

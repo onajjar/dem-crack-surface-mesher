@@ -264,6 +264,42 @@ def test_workdir_export_matches_memory_and_writes_case(tmp_path) -> None:
     )
 
 
+def test_allclean_removes_only_time_directories(tmp_path) -> None:
+    case = tmp_path / "case"
+    case.mkdir()
+    of._write_allrun(case, of.OpenFOAMSettings(solver="rhoSimpleFoam"), "rhoSimpleFoam", None)
+    raw = (case / "Allclean").read_bytes()
+    text = raw.decode("utf-8")
+    assert b"\r" not in raw
+    assert "[1-9]*" not in text and "0.[0-9]*" not in text
+
+    sh = shutil.which("sh")
+    if sh is None:
+        git_sh = Path(r"C:\Program Files\Git\usr\bin\sh.exe")
+        sh = str(git_sh) if git_sh.is_file() else None
+    if sh is None:
+        pytest.skip("no POSIX sh available to run Allclean")
+    removed = ("1", "0.5", "1e-05", "2.5e+03", "processor0", "postProcessing")
+    kept = ("0", "0.orig", "0.0", "constant", "system")
+    for name in removed + kept:
+        (case / name).mkdir()
+    (case / "constant" / "polyMesh" / "sets").mkdir(parents=True)
+    (case / "log.checkMesh").write_text("x")
+    (case / "123notes.txt").write_text("keep")
+    (case / "2.csv").write_text("keep")
+    (case / "2dir").mkdir()
+    completed = subprocess.run(
+        [sh, "Allclean"], cwd=case, capture_output=True, text=True, timeout=60, check=False
+    )
+    assert completed.returncode == 0, completed.stderr
+    for name in removed:
+        assert not (case / name).exists(), name
+    for name in kept + ("123notes.txt", "2.csv", "2dir"):
+        assert (case / name).exists(), name
+    assert not (case / "constant" / "polyMesh" / "sets").exists()
+    assert not (case / "log.checkMesh").exists()
+
+
 def test_ascii_round_trip_and_case_dictionaries_per_distribution(tmp_path) -> None:
     source = of.mesh_from_python(_python_mesh(chambers=True))
     com = of.export_openfoam(source, tmp_path / "com", of.OpenFOAMSettings(solver="rhoSimpleFoam"))

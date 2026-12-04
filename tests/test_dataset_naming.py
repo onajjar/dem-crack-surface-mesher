@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from uuid import uuid4
 
 import pytest
 
@@ -72,18 +71,30 @@ def test_legacy_csv_name_without_opmin_uses_unchanged_default() -> None:
     assert metadata.ui_values == ("50", "1", "0.05", "50", "1e-06")
 
 
-def _runtime_directory(name: str) -> Path:
-    result = ROOT / "_runtime" / name / uuid4().hex
-    result.mkdir(parents=True)
-    return result
+def _example_config(directory: Path, name: str, text: str) -> Path:
+    """Write a copy of the example INI whose output folders live in ``directory``."""
+
+    workdir = (directory / "run").as_posix()
+    text = re.sub(r"(?m)^(working_directory\s*=).*$", lambda m: f"{m.group(1)} {workdir}", text)
+    text = re.sub(
+        r"(?m)^(output_directory\s*=).*$", lambda m: f"{m.group(1)} {workdir}/characterization", text
+    )
+    for key in ("mesh_template", "fiss_template", "x_csv", "y_csv", "zmin_csv", "zmax_csv"):
+        text = re.sub(
+            rf"(?m)^({key}\s*=)\s*(\S.*)$",
+            lambda m: f"{m.group(1)} {(CONFIG.parent / m.group(2).strip()).resolve().as_posix()}",
+            text,
+        )
+    config = directory / name
+    config.write_text(text, encoding="utf-8")
+    return config
 
 
-def test_csv_headless_mode_ignores_entered_naming_and_uses_filenames() -> None:
+def test_csv_headless_mode_ignores_entered_naming_and_uses_filenames(tmp_path: Path) -> None:
     text = CONFIG.read_text(encoding="utf-8")
     text = text.replace("ti = 60", "ti = 999")
     text = text.replace("crpa = 1", "crpa = 9")
-    config = _runtime_directory("test-csv-naming") / "csv-derived.ini"
-    config.write_text(text, encoding="utf-8")
+    config = _example_config(tmp_path, "csv-derived.ini", text)
 
     setup = load_setup(config)
 
@@ -94,15 +105,14 @@ def test_csv_headless_mode_ignores_entered_naming_and_uses_filenames() -> None:
     assert setup.params.re_opmin == 1e-6
 
 
-def test_csv_headless_mode_does_not_require_naming_section() -> None:
+def test_csv_headless_mode_does_not_require_naming_section(tmp_path: Path) -> None:
     text = CONFIG.read_text(encoding="utf-8")
     text = re.sub(
         r"(?ms)^\[naming\]\s*.*?(?=^\[mesh\])",
         "",
         text,
     )
-    config = _runtime_directory("test-csv-naming") / "csv-without-naming.ini"
-    config.write_text(text, encoding="utf-8")
+    config = _example_config(tmp_path, "csv-without-naming.ini", text)
 
     setup = load_setup(config)
 

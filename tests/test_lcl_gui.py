@@ -423,6 +423,7 @@ class Dialogs:
 @pytest.fixture
 def fake_gui(monkeypatch):
     monkeypatch.delenv("CASTEM_PATH", raising=False)  # version "99" must stay unresolved
+    monkeypatch.setenv("CASTEM_BACKEND", "native")  # no WSL lookup in these tests
     dialogs = Dialogs()
     tk = types.ModuleType("tkinter")
     ttk = types.ModuleType("tkinter.ttk")
@@ -502,7 +503,9 @@ def test_panel_and_results_window_without_a_display(fake_gui, tmp_path):
         castem_version_provider=lambda: "99",
         log=logs.append,
     )
-    run_scheduled()  # first eta preview
+    for thread, _result in list(panel._castem_lookups.values()):
+        thread.join(timeout=60)  # the Cast3M lookup runs off the Tk thread
+    run_scheduled()  # first eta preview, Cast3M status
     assert panel.preview_canvas.draws == 1 and panel.eta_status_var.get() == ""
     assert panel.vars["castem_version"].get() == "99"
     assert panel.castem_radio.options["state"] == "disabled"

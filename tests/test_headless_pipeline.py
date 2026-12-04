@@ -107,8 +107,8 @@ def test_embedded_characterization_uses_automatic_analysis_defaults() -> None:
     assert config.hurst_bootstrap_samples == 100
 
 
-def test_embedded_characterization_resolves_output_from_current_workdir() -> None:
-    selected_workdir = ROOT / "_runtime" / "tests" / "dynamic-workdir"
+def test_embedded_characterization_resolves_output_from_current_workdir(tmp_path) -> None:
+    selected_workdir = tmp_path / "dynamic-workdir"
     display = SimpleNamespace(value=None)
     display.set = lambda value: setattr(display, "value", value)
     panel = SimpleNamespace(

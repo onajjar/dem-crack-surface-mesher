@@ -9,11 +9,12 @@ import re
 import subprocess
 import sys
 import time
-from configparser import ConfigParser
+from configparser import ConfigParser, SectionProxy
 from dataclasses import dataclass
 from pathlib import Path
 
 import castem_pipeline_gui_t13 as baseline
+from bdf_compat import merge_bdfs_compatible
 from castem_pipeline_gui_python_holes import (
     archive_existing_mesh_outputs,
     existing_mesh_outputs,
@@ -39,6 +40,12 @@ from openfoam_export import (
     export_summary,
     export_workdir,
     settings_from_mapping,
+)
+from platform_runtime import (
+    castem_command,
+    describe_castem_launcher,
+    launch_gmsh,
+    resolve_castem_exe,
 )
 from python_hole_interpolation import (
     HoleGeometry,
@@ -111,6 +118,8 @@ class HeadlessSetup:
     characterization: CharacterizationConfig
     synthetic: SyntheticConfig | None
     openfoam: OpenFOAMSettings | None = None
+    # Run the exported case's Allrun in OpenFOAM (through WSL on Windows).
+    run_openfoam: bool = False
     # Local cubic law stage: set by ``operation = lcl`` or ``[lcl] enabled = true``.
     lcl: LCLSettings | None = None
     # Frame of the delivered BDF/STL/MED/OpenFOAM meshes: "deap" writes them in
@@ -605,6 +614,7 @@ def load_setup(path: Path, *, surface_mode_override: str | None = None) -> Headl
             if mesh.getboolean("export_openfoam", fallback=False)
             else None
         ),
+        run_openfoam=_run_openfoam_option(mesh),
         lcl=_build_lcl(parser, operation, run.get("castem_version", "25").strip()),
     )
 
@@ -751,7 +761,7 @@ def validate_setup(
         )
         or _operation_uses_fiss(setup.operation)
     ):
-        baseline.resolve_castem_exe(setup.castem_version)
+        resolve_castem_exe(setup.castem_version)
     if (
         check_castem
         and setup.lcl is not None
@@ -814,7 +824,7 @@ def _run_castem(executable: Path, dgibi: Path, cwd: Path, log_path: Path) -> tup
     started = time.perf_counter()
     with log_path.open("w", encoding="utf-8") as log:
         process = subprocess.Popen(
-            ["cmd.exe", "/c", str(executable), dgibi.name],
+            castem_command(executable, dgibi),
             cwd=str(cwd),
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
@@ -942,7 +952,11 @@ def run_mesh(
                 log=lambda message: print(message, end=""),
             )
         if setup.merge_bdfs:
-            combined = baseline.merge_bdfs(workdir, lambda message: print(message, end=""))
+            combined = merge_bdfs_compatible(
+                baseline,
+                workdir,
+                lambda message: print(message, end=""),
+            )
             if combined is not None:
                 final_bdf = workdir / _combined_name(p)
                 if final_bdf.exists() and final_bdf != combined:
@@ -972,6 +986,9 @@ def run_mesh(
         except Exception as exc:  # noqa: BLE001 - reported in the run summary
             print(f"[OpenFOAM] Export failed: {exc}")
             openfoam = {"success": False, "error": str(exc)}
+        if setup.run_openfoam and openfoam.get("success"):
+            openfoam["run"] = _run_openfoam_case(Path(str(openfoam["case_directory"])))
+            openfoam["success"] = bool(openfoam["run"].get("completed"))
     coordinate_frame = None
     if return_code == 0 and not missing:
         coordinate_frame = apply_output_frame(
@@ -979,8 +996,7 @@ def run_mesh(
         )
 
     if setup.open_gmsh and final_bdf is not None and final_bdf.is_file():
-        gmsh = baseline.resolve_gmsh_exe()
-        subprocess.Popen([str(gmsh), str(final_bdf)], cwd=str(workdir))
+        launch_gmsh(final_bdf, cwd=workdir)
 
     points_per_hole = (
         python_result.mesh.topology.points_per_hole
@@ -1017,8 +1033,9 @@ def run_mesh(
         "surface_grid_points": [surface_grid.shape[1], surface_grid.shape[0]],
         "generated_dgibi": dgibi.name if dgibi is not None else None,
         "hole_wall_edges_per_hole": list(points_per_hole),
-        "square_interface_edges_per_hole": list(points_per_hole),
-        "interface_counts_match": True if points_per_hole else None,
+        # The hole rings are generated from the square-boundary subdivision, so
+        # the counts agree by construction; the meshes are not measured here.
+        "interface_counts_match": "by_construction" if points_per_hole else None,
         "missing_outputs": list(missing),
         "final_bdf": final_bdf.name if final_bdf else None,
         "stl_export": export_report(stl_exports) if p.opti_stl else None,
@@ -1039,6 +1056,25 @@ def run_mesh(
             and (openfoam is None or bool(openfoam.get("success")))
         ),
     }
+
+
+def _run_openfoam_option(mesh: SectionProxy) -> bool:
+    run = mesh.getboolean("run_openfoam", fallback=False)
+    if run and not mesh.getboolean("export_openfoam", fallback=False):
+        raise ValueError("[mesh] run_openfoam = true requires export_openfoam = true.")
+    return run
+
+
+def _run_openfoam_case(case: Path) -> dict[str, object]:
+    """Run the exported case's Allrun (WSL on Windows) and summarize it."""
+
+    import openfoam_runner
+
+    try:
+        return openfoam_runner.run_case(case, log=lambda message: print(message, end="")).to_json()
+    except Exception as exc:  # noqa: BLE001 - reported in the run summary
+        print(f"[OpenFOAM] Run failed: {exc}")
+        return {"completed": False, "error": str(exc)}
 
 
 def _next_calculation_directory(base: Path) -> Path:
@@ -1131,8 +1167,7 @@ def main(argv: list[str] | None = None) -> int:
                 hole.shape for hole in getattr(setup.params, "hole_shapes", ())
             ],
             "hole_wall_edges_per_hole": list(points_per_hole),
-            "square_interface_edges_per_hole": list(points_per_hole),
-            "interface_counts_match": True if points_per_hole else None,
+            "interface_counts_match": "by_construction" if points_per_hole else None,
         }
         summary["surface_grid_points"] = [surface_grid.shape[1], surface_grid.shape[0]]
         summary["surface_size"] = [
@@ -1263,7 +1298,9 @@ def main(argv: list[str] | None = None) -> int:
                 and setup.mesh_mode != "python_only"
             )
         ):
-            executable = baseline.resolve_castem_exe(setup.castem_version)
+            executable = resolve_castem_exe(setup.castem_version)
+            summary["castem"] = describe_castem_launcher(executable)
+            print(f"[Cast3M] Launcher: {summary['castem']}")
         if _operation_uses_mesh(setup.operation):
             summary["mesh"] = run_mesh(setup, executable, surface_grid)
         if _operation_uses_fiss(setup.operation):

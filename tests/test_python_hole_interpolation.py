@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from uuid import uuid4
 
 import numpy as np
 import pytest
@@ -163,8 +162,8 @@ def test_documented_shape_specifications_parse(text: str, shape: str) -> None:
     assert parse_hole_spec(text).shape == shape
 
 
-def test_mixed_shape_fill_mesh_has_valid_quads() -> None:
-    output = ROOT / "_runtime" / "test-mixed-shapes" / uuid4().hex
+def test_mixed_shape_fill_mesh_has_valid_quads(tmp_path) -> None:
+    output = tmp_path / "test-mixed-shapes"
     meshes = prepare_hole_fill_meshes(
         INPUT / "xrange_ti60_crpa1_smfa5_numsp50_opmin1.csv",
         INPUT / "yrange_ti60_crpa1_smfa5_numsp50_opmin1.csv",
@@ -198,7 +197,7 @@ def test_hole_inflation_has_requested_outer_to_inner_size_ratio() -> None:
     assert np.isclose(widths[0] / widths[-1], 5.0, rtol=0.0, atol=1.0e-12)
 
 
-def test_derived_program_bulk_loads_inflated_hole_meshes_without_displace() -> None:
+def test_derived_program_bulk_loads_inflated_hole_meshes_without_displace(tmp_path) -> None:
     params = baseline.CastemMainParams(
         holes_enabled=True,
         holes=(baseline.Hole(-0.20, 0.20, 0.07), baseline.Hole(0.20, -0.20, 0.07)),
@@ -212,7 +211,7 @@ def test_derived_program_bulk_loads_inflated_hole_meshes_without_displace() -> N
         INPUT / "zfit_zmin_ti60_crpa1_smfa5_numsp50_opmin1.csv",
         INPUT / "zfit_zmax_ti60_crpa1_smfa5_numsp50_opmin1.csv",
         baseline.patch_dgibi_main_program,
-        hole_mesh_directory=ROOT / "_runtime" / "test-hole-fill",
+        hole_mesh_directory=tmp_path / "test-hole-fill",
     )
 
     assert hole_meshes is not None
@@ -232,7 +231,7 @@ def test_derived_program_bulk_loads_inflated_hole_meshes_without_displace() -> N
         assert text.endswith("ENDDATA\n")
 
 
-def test_native_chamber_program_combines_with_bulk_python_holes() -> None:
+def test_native_chamber_program_combines_with_bulk_python_holes(tmp_path) -> None:
     params = baseline.CastemMainParams(
         holes_enabled=True,
         holes=(baseline.Hole(-0.20, 0.20, 0.07), baseline.Hole(0.20, -0.20, 0.07)),
@@ -247,7 +246,7 @@ def test_native_chamber_program_combines_with_bulk_python_holes() -> None:
         INPUT / "zfit_zmin_ti60_crpa1_smfa5_numsp50_opmin1.csv",
         INPUT / "zfit_zmax_ti60_crpa1_smfa5_numsp50_opmin1.csv",
         patch_mesh_program,
-        hole_mesh_directory=ROOT / "_runtime" / "test-preoptimized-chamber",
+        hole_mesh_directory=tmp_path / "test-preoptimized-chamber",
     )
 
     assert hole_meshes is not None
@@ -275,8 +274,8 @@ def test_no_hole_program_is_the_unmodified_baseline_parameter_patch() -> None:
     assert actual == baseline.patch_dgibi_main_program(template, params)
 
 
-def test_previous_fixed_name_outputs_are_archived_before_reuse() -> None:
-    workdir = ROOT / "_runtime" / "test-mesh-archive" / uuid4().hex
+def test_previous_fixed_name_outputs_are_archived_before_reuse(tmp_path) -> None:
+    workdir = tmp_path / "test-mesh-archive"
     workdir.mkdir(parents=True)
     previous = (workdir / "castem_mesh_v.bdf", workdir / "castem_mesh_surf_trou_3.bdf")
     for path in previous:

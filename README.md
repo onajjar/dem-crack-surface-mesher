@@ -359,8 +359,12 @@ python openfoam_export.py path\to\run_directory --solver rhoSimpleFoam --openfoa
 python castem_pipeline_gui_scientific.py --headless examples\openfoam\run.ini
 ```
 
-The case is written natively on Windows and run with OpenFOAM in WSL or Docker
-(`wsl sh ./Allrun` from the case folder). The exporter merges coincident nodes,
+The case is written natively on Windows. **Run case in OpenFOAM** on the Mesh
+tab, `run_openfoam = true` in `[mesh]`, or `python openfoam_runner.py
+path\to\openfoam_case` runs it with OpenFOAM installed in a WSL 2
+distribution and reports the final flow rates (see
+[Windows and WSL](docs/windows-wsl.md)); Docker or a Linux machine also work.
+The exporter merges coincident nodes,
 splits only the warped thin hexahedra that would fail OpenFOAM's face-pyramid
 test, maps the crack, hole and chamber boundaries to `inlet`, `outlet`,
 `lowerWall`, `upperWall`, `sideWalls`, `holeN` and chamber-wall patches, and
@@ -398,7 +402,8 @@ problem with Cast3M when it is installed. See the
 | Python packages | NumPy, SciPy, Matplotlib, meshio | Core arrays, validation, plotting, and optional Python-only MED export. |
 | HDF5 support | h5py | Required for raw DEAP fitting and TXT-to-HDF5 FISS post-processing. |
 | Visual recreation | Pillow, PyVista/VTK | Optional; needed only to recapture selected documentation assets. |
-| Cast3M | A compatible local installation | Required only for `python`/`reference` meshing and `FISS`; not needed by `python_only`. |
+| Cast3M | A compatible local installation, or a Linux Cast3M in WSL 2 | Required only for `python`/`reference` meshing and `FISS`; not needed by `python_only`. |
+| OpenFOAM | Optional, in a WSL 2 distribution on Windows | Runs exported cases from the tool; exporting does not need it. |
 | Gmsh | Optional local installation | Used only for Cast3M-mode viewing; not needed by `python_only`. |
 
 The audited development host used Python 3.13.5, Tk 8.6, NumPy 2.1.3,
@@ -466,13 +471,13 @@ python -m pip install -r requirements.txt -c constraints-baseline.txt
 
 If the prompt begins with `(base)`, Conda is active and its `python` command can
 be used. Alternatively, create a dedicated Conda environment instead of
-`.venv`:
+`.venv`. `environment-windows.yml` installs the recorded versions from the
+Anaconda `defaults` channel, whose binaries are code-signed, so it also works
+when Smart App Control is on (see [Troubleshooting](#troubleshooting)):
 
 ```powershell
-conda create -n dem-crack-mesher python=3.11
+conda env create -f environment-windows.yml
 conda activate dem-crack-mesher
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt -c constraints-baseline.txt
 ```
 
 The committed constraints reproduce the recorded top-level package versions.
@@ -750,9 +755,34 @@ known installation explicitly, use for example
 `-PythonExecutable 'C:\Python\python.exe'`. Alternatively, follow the
 [Docker guide](docs/docker.md), which does not invoke host Python.
 
+**Smart App Control: `DLL load failed` for h5py, or Cast3M never starts**
+
+Windows 11 Smart App Control blocks unsigned native code that its cloud
+service does not recognise; the verdict for a given file can change over time.
+Check its state with
+`(Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy).VerifiedAndReputablePolicyState`
+(`1` means on) and see the blocked files under Event Viewer > Applications and
+Services Logs > Microsoft > Windows > CodeIntegrity > Operational (event 3077,
+policy `VerifiedAndReputableDesktop`).
+
+- **h5py.** The PyPI h5py wheels are unsigned, so `import h5py` can fail in a
+  pip `.venv`. Use `conda env create -f environment-windows.yml`: the Anaconda
+  `defaults` packages are signed and load normally.
+- **Cast3M.** The Windows Cast3M executable is unsigned, and Smart App Control
+  has no per-application exceptions. The Python-only meshing, LCL and OpenFOAM
+  paths do not need Cast3M. To run Cast3M, either install a Linux Cast3M in a
+  WSL 2 distribution, which the tool then uses automatically (see
+  [Windows and WSL](docs/windows-wsl.md)), or turn Smart App Control off in
+  Windows Security. Microsoft documents turning it off in Settings as a
+  one-way change.
+
 **Cast3M executable not found**
 
-Set `CASTEM_PATH` to the batch file or its containing directory, or enter a version matching the default Cast3M installation layout.
+Set `CASTEM_PATH` to the batch file or its containing directory, or enter a version matching the default Cast3M installation layout. For a Linux Cast3M in WSL, set `CASTEM_PATH=wsl:/path/to/castemNN` (see [Windows and WSL](docs/windows-wsl.md)).
+
+**OpenFOAM was not found**
+
+Install OpenFOAM in a WSL 2 distribution and check it with `python openfoam_runner.py --check`; set `OPENFOAM_BASHRC` for an installation outside the standard folders. `wsl -l -v` must list a distribution: installing WSL alone is not enough (`wsl --install -d Ubuntu`).
 
 **Gmsh executable not found**
 
@@ -788,7 +818,7 @@ Set `constant_zmax` strictly greater than `constant_zmin`. A lower wall may be z
 
 **HDF5 conversion is unavailable**
 
-Install the full runtime requirements with `python -m pip install -r requirements.txt`; h5py is needed for that post-processing path.
+Install the full runtime requirements with `python -m pip install -r requirements.txt`; h5py is needed for that post-processing path. If h5py is installed but fails with `DLL load failed`, see the Smart App Control entry above.
 
 **Unexpectedly large output**
 

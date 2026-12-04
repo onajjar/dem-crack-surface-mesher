@@ -105,12 +105,16 @@ FIN;
 """
 
 
-def castem_launcher(version: str) -> tuple[Path, Callable[[Path], list[str]]]:
+def castem_launcher(
+    version: str, *, probe: bool = True
+) -> tuple[Path, Callable[[Path], list[str]]]:
     """``(executable, command factory)`` for the Cast3M launcher of this platform.
 
     The portable resolver of ``platform_runtime`` is used when the checkout
     provides it; otherwise the Windows launcher rules of the baseline module.
-    ``CASTEM_PATH`` overrides the discovery in both cases.
+    ``CASTEM_PATH`` overrides the discovery in both cases. On Windows the
+    launcher may run a Linux Cast3M inside WSL; ``probe=False`` skips the
+    test run that decides whether the native launcher can start Cast3M.
     """
 
     try:
@@ -120,17 +124,21 @@ def castem_launcher(version: str) -> tuple[Path, Callable[[Path], list[str]]]:
 
         executable = baseline.resolve_castem_exe(version)
         return executable, lambda dgibi: ["cmd.exe", "/c", str(executable), Path(dgibi).name]
-    executable = resolve_castem_exe(version)
+    executable = resolve_castem_exe(version, probe=probe)
     # The deck goes by name (the run folder is the working directory): on Windows,
     # "cmd.exe /c" mangles a command line that holds two quoted paths.
     return executable, lambda dgibi: castem_command(executable, Path(Path(dgibi).name))
 
 
-def find_castem(version: str) -> Path | None:
-    """The Cast3M launcher, or ``None`` when this machine has none."""
+def find_castem(version: str, *, probe: bool = False) -> Path | None:
+    """The Cast3M launcher, or ``None`` when this machine has none.
+
+    Without ``probe`` this is a quick availability check: it does not test-run
+    the launcher, so it may return a native launcher that cannot start.
+    """
 
     try:
-        return castem_launcher(version)[0]
+        return castem_launcher(version, probe=probe)[0]
     except (FileNotFoundError, ValueError, OSError):
         return None
 

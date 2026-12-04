@@ -49,9 +49,9 @@ def test_scientific_workbench_exposes_python_fit_mode() -> None:
     assert ScientificApp._surface_mode_key("Fit DEAP results (Python)") == "deap"
 
 
-def test_deap_materialization_writes_csvs_and_fit_report() -> None:
+def test_deap_materialization_writes_csvs_and_fit_report(tmp_path) -> None:
     setup = load_setup(SIMPLE_CONFIG)
-    runtime = ROOT / "_runtime" / "tests" / "deap-materialization"
+    runtime = tmp_path / "deap-materialization"
     output = runtime / "_generated_surface_inputs"
     runtime_setup = replace(
         setup,

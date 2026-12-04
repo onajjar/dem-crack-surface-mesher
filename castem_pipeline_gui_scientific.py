@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import math
 import os
-import subprocess
 import sys
 import threading
 import time
@@ -23,6 +22,7 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 import castem_pipeline_gui_t13 as baseline
+from bdf_compat import merge_bdfs_compatible
 from castem_pipeline_gui_python_holes import (
     PythonHoleInterpolationApp,
     archive_existing_mesh_outputs,
@@ -42,6 +42,13 @@ from openfoam_export import (
     OpenFOAMSettings,
     export_summary,
     export_workdir,
+)
+from platform_runtime import (
+    adapt_legacy_castem_command,
+    h5py_problem,
+    launch_gmsh,
+    open_with_default_application,
+    resolve_castem_exe,
 )
 from python_hole_interpolation import (
     HoleGeometry,
@@ -946,7 +953,7 @@ class ScientificApp(PythonHoleInterpolationApp):
         ).grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 6))
         ttk.Label(
             card,
-            text="Pressures are absolute (Pa). Run ./Allrun in OpenFOAM (Linux, WSL or Docker).",
+            text="Pressures are absolute (Pa). On Windows the case runs in OpenFOAM inside WSL.",
             style="CardMuted.TLabel",
         ).grid(row=0, column=4, columnspan=4, sticky="e", pady=(0, 6))
         combos = (
@@ -986,7 +993,13 @@ class ScientificApp(PythonHoleInterpolationApp):
             card,
             text="Coordinates are multiplied by this factor (1e-3 for a mesh in mm).",
             style="CardMuted.TLabel",
-        ).grid(row=3, column=2, columnspan=6, sticky="w", pady=5)
+        ).grid(row=3, column=2, columnspan=4, sticky="w", pady=5)
+        ttk.Button(
+            card,
+            text="Run case in OpenFOAM",
+            style="Quiet.TButton",
+            command=self._run_openfoam_case,
+        ).grid(row=3, column=6, columnspan=2, sticky="e", pady=5)
         self._toggle_openfoam()
 
     def _toggle_openfoam(self) -> None:
@@ -2263,7 +2276,7 @@ class ScientificApp(PythonHoleInterpolationApp):
             castem_exe = (
                 None
                 if python_only
-                else baseline.resolve_castem_exe(self.castem_version_var.get())
+                else resolve_castem_exe(self.castem_version_var.get())
             )
             surface_source = self._surface_source_from_ui()
             surface_grid = build_surface_grid(surface_source)
@@ -2694,7 +2707,11 @@ class ScientificApp(PythonHoleInterpolationApp):
                     )
 
                 if merge_requested:
-                    combined = baseline.merge_bdfs(workdir, thread_log)
+                    combined = merge_bdfs_compatible(
+                        baseline,
+                        workdir,
+                        thread_log,
+                    )
                     if combined is None:
                         raise RuntimeError("The requested BDF merge produced no file.")
                     final_bdf = workdir / (
@@ -2788,8 +2805,7 @@ class ScientificApp(PythonHoleInterpolationApp):
         if not self._active_open_gmsh_requested:
             return
         try:
-            gmsh_exe = baseline.resolve_gmsh_exe()
-            subprocess.Popen([str(gmsh_exe), str(result)], cwd=str(workdir))
+            launch_gmsh(result, cwd=workdir)
             self._log(f"Opened in Gmsh: {result.name}\n")
         except Exception as exc:
             self._log(f"Gmsh could not be opened: {exc}\n")
@@ -2827,6 +2843,61 @@ class ScientificApp(PythonHoleInterpolationApp):
             self.after(0, lambda: done(None))
 
         threading.Thread(target=worker, name="mesh-frame", daemon=True).start()
+
+    def _openfoam_case_directory(self) -> Path:
+        raw = self.openfoam_case_var.get().strip() or OpenFOAMSettings().case_directory
+        case = Path(raw).expanduser()
+        if not case.is_absolute():
+            case = Path(self.workdir_var.get().strip()).expanduser() / case
+        return case
+
+    def _run_openfoam_case(self) -> None:
+        """Run the exported case's Allrun in OpenFOAM (inside WSL on Windows)."""
+
+        import openfoam_runner
+
+        if self._active_operation is not None:
+            messagebox.showwarning("Solver busy", "Wait for the active operation to finish.")
+            return
+        case = self._openfoam_case_directory()
+        if not (case / "Allrun").is_file():
+            messagebox.showerror(
+                "OpenFOAM run",
+                f"No exported OpenFOAM case in {case}.\n\nTick 'Export an OpenFOAM case' "
+                "and generate the mesh first.",
+            )
+            return
+        self._begin_operation("openfoam")
+        self._process_started = True
+        self.progress.configure(mode="indeterminate")
+        self.progress.start(10)
+        self._set_status("OpenFOAM run in progress", "running")
+
+        def thread_log(message: str) -> None:
+            self.after(0, lambda value=message: self._log(value))
+
+        def done(result, error: Exception | None) -> None:
+            if error is not None:
+                self._log(f"OpenFOAM run failed: {error}\n")
+                self._finish_operation(False, "OpenFOAM run failed", str(error))
+                messagebox.showerror("OpenFOAM run", str(error))
+                return
+            first_line = result.message.splitlines()[0] if result.message else ""
+            self._finish_operation(
+                bool(result.completed),
+                "OpenFOAM run finished" if result.completed else "OpenFOAM run failed",
+                f"{first_line} Case: {case}",
+            )
+
+        def worker() -> None:
+            try:
+                result = openfoam_runner.run_case(case, log=thread_log)
+            except Exception as exc:
+                self.after(0, lambda error=exc: done(None, error))
+                return
+            self.after(0, lambda: done(result, None))
+
+        threading.Thread(target=worker, name="openfoam-run", daemon=True).start()
 
     def _export_openfoam_then_finish(self, workdir: Path, result: Path) -> None:
         """Export the verified Cast3M mesh to OpenFOAM off the UI thread."""
@@ -2871,6 +2942,7 @@ class ScientificApp(PythonHoleInterpolationApp):
         return baseline.App._run_fiss(self)
 
     def _stream_process_to_log(self, cmd, cwd: Path, on_done=None):
+        cmd = adapt_legacy_castem_command(cmd)
         operation = self._active_operation or "mesh"
         self.progress.configure(mode="indeterminate")
         self.progress.start(10)
@@ -2943,13 +3015,23 @@ class ScientificApp(PythonHoleInterpolationApp):
         if not COMPARISON_IMAGE.is_file():
             messagebox.showinfo(
                 "Mesh comparison",
-                "No comparison image is available yet. Run scripts\\render_hole_mesh_comparison.py after completing both mesh runs.",
+                "No comparison image is available yet. Run "
+                "scripts/render_hole_mesh_comparison.py after completing both mesh runs.",
             )
             return
         try:
-            os.startfile(str(COMPARISON_IMAGE))
+            open_with_default_application(COMPARISON_IMAGE)
         except OSError as exc:
             messagebox.showerror("Mesh comparison", str(exc))
+
+    def _open_workdir(self) -> None:
+        raw_workdir = self.workdir_var.get().strip()
+        if not raw_workdir:
+            return
+        try:
+            open_with_default_application(Path(raw_workdir))
+        except OSError as exc:
+            messagebox.showerror("Open working directory", str(exc))
 
     def _open_mesh_in_gmsh(self) -> None:
         """Open the preferred existing run artifact without launching Cast3M."""
@@ -2982,8 +3064,7 @@ class ScientificApp(PythonHoleInterpolationApp):
             if mesh is None:
                 raise FileNotFoundError("No combined BDF or castem_mesh_v.bdf exists in the selected working directory.")
 
-            gmsh_exe = baseline.resolve_gmsh_exe()
-            subprocess.Popen([str(gmsh_exe), str(mesh)], cwd=str(workdir))
+            launch_gmsh(mesh, cwd=workdir)
         except Exception as exc:
             messagebox.showerror("Open mesh in Gmsh", str(exc))
             return
@@ -3018,6 +3099,9 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     app = ScientificApp()
+    problem = h5py_problem()
+    if problem:
+        app._log("WARNING: " + problem + "\n")
     app.mainloop()
     return 0
 

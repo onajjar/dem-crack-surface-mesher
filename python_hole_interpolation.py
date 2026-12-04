@@ -566,75 +566,78 @@ def _interpolate_curvilinear(
     """Bilinear interpolation for a structured, non-rectilinear grid.
 
     This fallback locates a containing cell from its bounding box and solves
-    the bilinear inverse with Newton iterations. Hole rings contain a small
-    number of points, so robustness is more useful than global pre-indexing.
+    the bilinear inverse with Newton iterations. The cell bounding boxes are
+    computed once, so each point tests only the cells whose box contains it,
+    in the same row-major order as a full scan.
     """
 
     values = np.empty(len(points), dtype=float)
     rows, cols = x.shape
+    cell_x = np.stack((x[:-1, :-1], x[:-1, 1:], x[1:, 1:], x[1:, :-1]))
+    cell_y = np.stack((y[:-1, :-1], y[:-1, 1:], y[1:, 1:], y[1:, :-1]))
+    x_low = (cell_x.min(axis=0) - 1.0e-12).ravel()
+    x_high = (cell_x.max(axis=0) + 1.0e-12).ravel()
+    y_low = (cell_y.min(axis=0) - 1.0e-12).ravel()
+    y_high = (cell_y.max(axis=0) + 1.0e-12).ravel()
     for point_index, (px, py) in enumerate(points):
         found = False
-        for row in range(rows - 1):
-            if found:
-                break
-            for col in range(cols - 1):
-                corners_x = np.array((x[row, col], x[row, col + 1], x[row + 1, col + 1], x[row + 1, col]))
-                corners_y = np.array((y[row, col], y[row, col + 1], y[row + 1, col + 1], y[row + 1, col]))
-                if not (
-                    corners_x.min() - 1.0e-12 <= px <= corners_x.max() + 1.0e-12
-                    and corners_y.min() - 1.0e-12 <= py <= corners_y.max() + 1.0e-12
-                ):
-                    continue
+        candidates = np.flatnonzero(
+            (x_low <= px) & (px <= x_high) & (y_low <= py) & (py <= y_high)
+        )
+        for cell in candidates:
+            row, col = divmod(int(cell), cols - 1)
+            corners_x = np.array((x[row, col], x[row, col + 1], x[row + 1, col + 1], x[row + 1, col]))
+            corners_y = np.array((y[row, col], y[row, col + 1], y[row + 1, col + 1], y[row + 1, col]))
 
-                p00 = np.array((x[row, col], y[row, col]), dtype=float)
-                p10 = np.array((x[row, col + 1], y[row, col + 1]), dtype=float)
-                p11 = np.array((x[row + 1, col + 1], y[row + 1, col + 1]), dtype=float)
-                p01 = np.array((x[row + 1, col], y[row + 1, col]), dtype=float)
-                a = p10 - p00
-                b = p01 - p00
-                c = p00 - p10 - p01 + p11
-                uv = np.array((0.5, 0.5), dtype=float)
-                target = np.array((px, py), dtype=float)
-                singular = False
-                for _ in range(12):
-                    u, v = uv
-                    current = p00 + u * a + v * b + u * v * c
-                    residual = current - target
-                    jacobian = np.column_stack((a + v * c, b + u * c))
-                    try:
-                        update = np.linalg.solve(jacobian, residual)
-                    except np.linalg.LinAlgError:
-                        singular = True
-                        break
-                    uv -= update
-                    if np.linalg.norm(update, ord=np.inf) <= 1.0e-11:
-                        break
-                if singular:
-                    continue
+            p00 = np.array((x[row, col], y[row, col]), dtype=float)
+            p10 = np.array((x[row, col + 1], y[row, col + 1]), dtype=float)
+            p11 = np.array((x[row + 1, col + 1], y[row + 1, col + 1]), dtype=float)
+            p01 = np.array((x[row + 1, col], y[row + 1, col]), dtype=float)
+            a = p10 - p00
+            b = p01 - p00
+            c = p00 - p10 - p01 + p11
+            uv = np.array((0.5, 0.5), dtype=float)
+            target = np.array((px, py), dtype=float)
+            singular = False
+            for _ in range(12):
                 u, v = uv
                 current = p00 + u * a + v * b + u * v * c
                 residual = current - target
                 jacobian = np.column_stack((a + v * c, b + u * c))
-                cell_scale = max(float(np.ptp(corners_x)), float(np.ptp(corners_y)), 1.0)
-                residual_tolerance = 1.0e-10 * cell_scale
-                jacobian_tolerance = np.finfo(float).eps * cell_scale * cell_scale * 32.0
-                inverse_is_valid = (
-                    np.linalg.norm(residual, ord=np.inf) <= residual_tolerance
-                    and abs(float(np.linalg.det(jacobian))) > jacobian_tolerance
-                )
-                if inverse_is_valid and -1.0e-8 <= u <= 1.0 + 1.0e-8 and -1.0e-8 <= v <= 1.0 + 1.0e-8:
-                    z00 = z[row, col]
-                    z10 = z[row, col + 1]
-                    z11 = z[row + 1, col + 1]
-                    z01 = z[row + 1, col]
-                    values[point_index] = (
-                        (1.0 - u) * (1.0 - v) * z00
-                        + u * (1.0 - v) * z10
-                        + u * v * z11
-                        + (1.0 - u) * v * z01
-                    )
-                    found = True
+                try:
+                    update = np.linalg.solve(jacobian, residual)
+                except np.linalg.LinAlgError:
+                    singular = True
                     break
+                uv -= update
+                if np.linalg.norm(update, ord=np.inf) <= 1.0e-11:
+                    break
+            if singular:
+                continue
+            u, v = uv
+            current = p00 + u * a + v * b + u * v * c
+            residual = current - target
+            jacobian = np.column_stack((a + v * c, b + u * c))
+            cell_scale = max(float(np.ptp(corners_x)), float(np.ptp(corners_y)), 1.0)
+            residual_tolerance = 1.0e-10 * cell_scale
+            jacobian_tolerance = np.finfo(float).eps * cell_scale * cell_scale * 32.0
+            inverse_is_valid = (
+                np.linalg.norm(residual, ord=np.inf) <= residual_tolerance
+                and abs(float(np.linalg.det(jacobian))) > jacobian_tolerance
+            )
+            if inverse_is_valid and -1.0e-8 <= u <= 1.0 + 1.0e-8 and -1.0e-8 <= v <= 1.0 + 1.0e-8:
+                z00 = z[row, col]
+                z10 = z[row, col + 1]
+                z11 = z[row + 1, col + 1]
+                z01 = z[row + 1, col]
+                values[point_index] = (
+                    (1.0 - u) * (1.0 - v) * z00
+                    + u * (1.0 - v) * z10
+                    + u * v * z11
+                    + (1.0 - u) * v * z01
+                )
+                found = True
+                break
         if not found:
             raise ValueError(
                 f"Could not locate hole-boundary point ({px:.12g}, {py:.12g}) in the structured source grid."

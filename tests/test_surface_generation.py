@@ -250,9 +250,9 @@ def test_fractal_surface_rejects_invalid_parameters(
         build_surface_grid(source)
 
 
-def test_generated_csv_contract_round_trips() -> None:
+def test_generated_csv_contract_round_trips(tmp_path) -> None:
     grid = build_surface_grid(_fractal_source())
-    output = ROOT / "_runtime" / "tests" / "surface-generation"
+    output = tmp_path / "surface-generation"
     output.mkdir(parents=True, exist_ok=True)
     files = write_surface_grid(grid, output)
     x, y, zmin, zmax = load_surface_csvs(files.x, files.y, files.zmin, files.zmax)

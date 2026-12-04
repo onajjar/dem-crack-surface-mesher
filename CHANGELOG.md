@@ -6,6 +6,18 @@ All notable repository-level changes are documented here. This project follows t
 
 ### Added
 
+- Windows runs through WSL 2 (`docs/windows-wsl.md`). Exported OpenFOAM cases
+  run from the tool (`openfoam_runner.py`, **Run case in OpenFOAM** on the Mesh
+  tab, headless `[mesh] run_openfoam = true`) with OpenFOAM installed in a WSL
+  distribution, or natively on Linux; the report holds the completion, final
+  time and `flowRate_<patch>` values. A Linux Cast3M in WSL replaces a Windows
+  launcher that cannot run: `CASTEM_PATH=wsl:/path/castemNN`, or automatic
+  discovery with `CASTEM_BACKEND=auto|native|wsl`; the Windows launcher is
+  probed once with a one-line deck and the verdict cached. Without a
+  distribution the previous behaviour is unchanged.
+- The Scientific Workbench reports at start-up why h5py cannot be imported
+  (the baseline module only says "h5py is not installed").
+
 - Local cubic law (LCL) flow inside the tool (`lcl_flow.py`,
   `lcl_postprocess.py`, `lcl_gui.py`): a new **LCL flow** tab, the headless
   `operation = lcl` and `[lcl]` section, and a command line. It solves
@@ -162,6 +174,35 @@ All notable repository-level changes are documented here. This project follows t
 
 ### Fixed
 
+- Windows hosts with Smart App Control on: `environment-windows.yml` creates a
+  Conda environment whose compiled packages (h5py, NumPy, SciPy, Matplotlib,
+  PyWavelets, Pillow) are Anaconda's signed builds. Smart App Control can
+  block the unsigned PyPI h5py wheel, so `import h5py` can fail in a pip
+  `.venv`.
+  `scripts/setup_windows.ps1` now warns when Smart App Control is on and checks
+  that the installed packages import, instead of reporting success. The README
+  troubleshooting section explains the Cast3M options under Smart App Control.
+- `lcl_summary.json` and the `lcl_flow.py` command-line report are strict JSON:
+  non-finite values are written as `null` instead of bare `NaN`/`Infinity`.
+- The exported OpenFOAM `Allclean` deletes only directories whose whole name is
+  a time value (it no longer matches names such as `2dir` or `0.orig`) and
+  works when run as `sh Allclean`.
+- Tests write into pytest's temporary folders instead of `_runtime/`. The
+  Cast3M tests skip, with the reason, when the launcher exists but cannot run a
+  one-line deck (for example when Windows blocks the Cast3M executable).
+- The curvilinear-grid interpolation used for non-rectilinear surfaces tests
+  only the cells whose bounding box holds each point instead of scanning every
+  cell in Python; the results are unchanged.
+- Run reports: `interface_counts_match` reads `by_construction` (it was set to
+  `true` without a comparison), and `square_interface_edges_per_hole`, a copy
+  of `hole_wall_edges_per_hole`, is removed.
+- The LCL tab looks for the Cast3M launcher in the background, so a slow WSL
+  lookup no longer freezes the window. WSL calls that time out return instead
+  of hanging, and a distribution that did not answer is not asked again for
+  two minutes.
+- The Windows platform layer of the `linux` branch (`platform_runtime.py`,
+  `bdf_compat.py`) is now shared by the `windows` branch. Merged BDFs drop
+  zero-area CQUAD4 faces on Windows too.
 - Large-field NASTRAN GRID coordinates of the Python backends are written in
   fixed point with the most digits that fit in 16 characters (about 1e-14 m
   absolute) instead of `%16.9E` (about 1e-10 m relative to 1). The exponent form

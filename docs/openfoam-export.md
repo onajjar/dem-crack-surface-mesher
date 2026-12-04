@@ -76,7 +76,9 @@ Then, inside an OpenFOAM environment (Linux, or WSL or Docker on Windows):
 cd path/to/run_directory/openfoam_case && ./Allrun
 ```
 
-On Windows, run `wsl sh ./Allrun` from the case folder. `Allrun` runs
+On Windows, `python openfoam_runner.py path\to\openfoam_case` (or **Run case
+in OpenFOAM** in the workbench, or `run_openfoam = true` in a headless file)
+runs it in WSL; see [Windows and WSL](windows-wsl.md). `Allrun` runs
 `checkMesh`, then the solver (with `decomposePar`, `mpirun` and
 `reconstructPar` when `processors > 1`). `Allclean` removes results and keeps
 the mesh and the dictionaries. The `<case>.foam` file opens the case in

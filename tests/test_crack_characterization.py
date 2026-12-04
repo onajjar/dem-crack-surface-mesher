@@ -323,8 +323,8 @@ def test_anisotropic_synthetic_surface_is_reproducible_and_positive() -> None:
     assert np.isclose(np.std(0.5 * (first.zmin + first.zmax)), 2.0e-5)
 
 
-def test_required_exports_and_synthetic_validation_use_mesh_csv_contract() -> None:
-    output_directory = ROOT / "_runtime" / "tests" / "characterization-export"
+def test_required_exports_and_synthetic_validation_use_mesh_csv_contract(tmp_path) -> None:
+    output_directory = tmp_path / "characterization-export"
     shutil.rmtree(output_directory, ignore_errors=True)
     settings = SyntheticConfig(
         points_x=16,
@@ -406,8 +406,8 @@ def test_required_exports_and_synthetic_validation_use_mesh_csv_contract() -> No
         shutil.rmtree(output_directory, ignore_errors=True)
 
 
-def test_multiple_synthetic_realizations_are_exported_with_distinct_seeds() -> None:
-    output_directory = ROOT / "_runtime" / "tests" / "characterization-ensemble"
+def test_multiple_synthetic_realizations_are_exported_with_distinct_seeds(tmp_path) -> None:
+    output_directory = tmp_path / "characterization-ensemble"
     shutil.rmtree(output_directory, ignore_errors=True)
     settings = SyntheticConfig(
         points_x=8,
@@ -454,13 +454,13 @@ def test_aperture_method_spelling_is_normalized_like_validation() -> None:
     )
 
 
-def test_report_and_figures_tolerate_undefined_cubic_mean() -> None:
+def test_report_and_figures_tolerate_undefined_cubic_mean(tmp_path) -> None:
     x_values = np.linspace(0.0, 1.2, 24)
     y_values = np.linspace(0.0, 0.8, 20)
     x, _ = np.meshgrid(x_values, y_values)
     opening = 0.01 + 0.004 * np.cos(2.0 * np.pi * x / 1.2)
     opening[3:5, 4:7] = -0.002
-    output_directory = ROOT / "_runtime" / "tests" / "characterization-negative"
+    output_directory = tmp_path / "characterization-negative"
     shutil.rmtree(output_directory, ignore_errors=True)
     try:
         result = characterize_surface(
