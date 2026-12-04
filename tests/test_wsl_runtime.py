@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-import platform_runtime as pr
+from dem_crack_mesher.runtime import platform_runtime as pr
 
 
 @pytest.fixture(autouse=True)

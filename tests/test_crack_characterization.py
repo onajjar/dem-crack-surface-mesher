@@ -8,16 +8,16 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from crack_characterization import (
+from dem_crack_mesher.characterization import (
     CharacterizationConfig,
     SyntheticConfig,
     characterize_surface,
     generate_synthetic_surface,
 )
-from crack_characterization.validation import prepare_surface
-from crack_characterization.visualization import _bounded_histogram_bins
-from crack_characterization.wavelet import decompose_wavelet_field
-from surface_generation import SurfaceGrid
+from dem_crack_mesher.characterization.validation import prepare_surface
+from dem_crack_mesher.characterization.visualization import _bounded_histogram_bins
+from dem_crack_mesher.characterization.wavelet import decompose_wavelet_field
+from dem_crack_mesher.surface.surface_generation import SurfaceGrid
 
 ROOT = Path(__file__).resolve().parents[1]
 

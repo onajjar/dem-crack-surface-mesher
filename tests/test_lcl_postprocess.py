@@ -10,8 +10,8 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 from test_lcl_flow import GAP, P_OUT, plates, rough
 
-import lcl_postprocess as post
-from lcl_flow import LCLSettings, solve_lcl
+from dem_crack_mesher.flow import lcl_postprocess as post
+from dem_crack_mesher.flow.lcl_flow import LCLSettings, solve_lcl
 
 
 def figure():

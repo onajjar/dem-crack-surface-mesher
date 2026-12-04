@@ -6,9 +6,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from castem_pipeline_headless import load_setup, validate_setup
-from python_hole_interpolation import load_surface_csvs
-from surface_generation import SurfaceSource, build_surface_grid, write_surface_grid
+from dem_crack_mesher.app.castem_pipeline_headless import load_setup, validate_setup
+from dem_crack_mesher.mesh.python_hole_interpolation import load_surface_csvs
+from dem_crack_mesher.surface.surface_generation import (
+    SurfaceSource,
+    build_surface_grid,
+    write_surface_grid,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 SURFACE_EXAMPLES = ROOT / "examples" / "surfaces"

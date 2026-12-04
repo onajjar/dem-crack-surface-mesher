@@ -30,11 +30,11 @@ The selection is explicit and can be made without editing the case file:
 
 ```powershell
 # Fit raw DEAP results in Python, then validate the mesh configuration.
-python castem_pipeline_headless.py examples\deap\1_simple\run.ini `
+python dem_crack_mesher.py headless examples\deap\1_simple\run.ini `
   --surface-mode deap --validate-only
 
 # Bypass fitting and use the archived CSVs, then validate the same configuration.
-python castem_pipeline_headless.py examples\deap\1_simple\run.ini `
+python dem_crack_mesher.py headless examples\deap\1_simple\run.ini `
   --surface-mode csv --validate-only
 ```
 

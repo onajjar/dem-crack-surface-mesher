@@ -33,19 +33,24 @@ os.environ["MPLCONFIGDIR"] = str(MPLCONFIG)
 
 sys.path.insert(0, str(ROOT))
 
-import castem_pipeline_gui_t13 as baseline  # noqa: E402
-from platform_runtime import (  # noqa: E402
+from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline  # noqa: E402
+from dem_crack_mesher.runtime.platform_runtime import (  # noqa: E402
     adapt_legacy_castem_command,
     install_legacy_resolvers,
 )
 
 install_legacy_resolvers(baseline)
 
-IMMUTABLE_PATHS = [
-    ROOT / "bpm_cfx.ico",
-    ROOT / "castem_pipeline_gui_t13.py",
-    *sorted((ROOT / "source_codes").glob("*")),
-]
+BASELINE = ROOT / "dem_crack_mesher" / "baseline"
+# Reported under the names the committed run report uses.
+IMMUTABLE_PATHS = {
+    "bpm_cfx.ico": BASELINE / "bpm_cfx.ico",
+    "castem_pipeline_gui_t13.py": BASELINE / "castem_pipeline_gui_t13.py",
+    **{
+        path.relative_to(ROOT).as_posix(): path
+        for path in sorted((ROOT / "source_codes").glob("*"))
+    },
+}
 
 
 def sha256(path: Path) -> str:
@@ -57,11 +62,7 @@ def sha256(path: Path) -> str:
 
 
 def immutable_hashes() -> dict[str, str]:
-    return {
-        path.relative_to(ROOT).as_posix(): sha256(path)
-        for path in IMMUTABLE_PATHS
-        if path.is_file()
-    }
+    return {name: sha256(path) for name, path in IMMUTABLE_PATHS.items() if path.is_file()}
 
 
 def expected_hashes() -> dict[str, str]:
@@ -69,11 +70,11 @@ def expected_hashes() -> dict[str, str]:
     parsed: dict[str, str] = {}
     for line in manifest.read_text(encoding="utf-8").splitlines():
         match = re.fullmatch(r"([0-9a-f]{64})  (.+)", line.strip())
-        if match and (
-            match.group(2) in {"bpm_cfx.ico", "castem_pipeline_gui_t13.py"}
-            or match.group(2).startswith("source_codes/")
-        ):
-            parsed[match.group(2)] = match.group(1)
+        if not match:
+            continue
+        name = match.group(2).removeprefix("dem_crack_mesher/baseline/")
+        if name in IMMUTABLE_PATHS:
+            parsed[name] = match.group(1)
     return parsed
 
 

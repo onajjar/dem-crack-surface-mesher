@@ -23,9 +23,9 @@ from typing import Any, Callable, Mapping
 
 import numpy as np
 
-import lcl_postprocess as post
-from lcl_castem import find_castem
-from lcl_flow import (
+from dem_crack_mesher.flow import lcl_postprocess as post
+from dem_crack_mesher.flow.lcl_castem import find_castem
+from dem_crack_mesher.flow.lcl_flow import (
     ETA_VARIABLES,
     RESULT_FILE,
     SUPPORTED_APERTURES,
@@ -254,7 +254,7 @@ def open_path(path: Path) -> None:
     """Open a file or folder with the desktop's default application."""
 
     try:
-        from platform_runtime import open_with_default_application
+        from dem_crack_mesher.runtime.platform_runtime import open_with_default_application
     except ImportError:  # Windows checkout
         import os
 
@@ -923,7 +923,7 @@ class LCLPanel(ttk.Frame):
         else:
             self.castem_radio.configure(state="normal")
             if executable.name.lower().endswith("-wsl.cmd"):
-                from platform_runtime import describe_castem_launcher
+                from dem_crack_mesher.runtime.platform_runtime import describe_castem_launcher
 
                 details = describe_castem_launcher(executable)
                 self.castem_status_var.set(
@@ -1047,7 +1047,7 @@ class LCLPanel(ttk.Frame):
 
         def worker() -> None:
             try:
-                from surface_generation import build_surface_grid
+                from dem_crack_mesher.surface.surface_generation import build_surface_grid
 
                 grid = build_surface_grid(source)
                 if task == "check":
@@ -1588,7 +1588,7 @@ class LCLPostWindow(tk.Toplevel):
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Open the post-processing window on a result folder: ``python lcl_gui.py <folder>``."""
+    """Open the post-processing window on a result folder: ``python dem_crack_mesher.py lcl-results <folder>``."""
 
     import sys
 

@@ -1,19 +1,18 @@
 # Headless INI runner
 
-`castem_pipeline_gui_scientific.py --headless` executes the scientific
-pipeline without creating a Tk window. The scientific Python file is the
-single primary launcher for both interactive and unattended use. It reads all
+`python dem_crack_mesher.py --headless CONFIG` executes the scientific
+pipeline without creating a Tk window. The same launcher serves both
+interactive and unattended use. It reads all
 settings from a plain UTF-8 INI text file and exposes both the preserved
-Cast3M paths and the source-free Python HEXA8 backend used by the GUI. The
-older `castem_pipeline_headless.py` command remains available as a
-compatibility entry point.
+Cast3M paths and the source-free Python HEXA8 backend used by the GUI. `python dem_crack_mesher.py headless CONFIG` runs the same code
+(`dem_crack_mesher/app/castem_pipeline_headless.py`) directly.
 
 ## Use
 
 Copy [the complete example configuration](../examples/scientific-run.ini), edit it, then validate it without starting Cast3M:
 
 ```powershell
-python castem_pipeline_gui_scientific.py --headless path\to\run.ini --validate-only
+python dem_crack_mesher.py --headless path\to\run.ini --validate-only
 ```
 
 Validation checks the INI schema, referenced files, numeric bounds, FISS
@@ -24,7 +23,7 @@ does not resolve Cast3M and does not require a mesh template.
 Run the configured operation:
 
 ```powershell
-python castem_pipeline_gui_scientific.py --headless path\to\run.ini
+python dem_crack_mesher.py --headless path\to\run.ini
 ```
 
 Override only the surface decision for an individual run with
@@ -198,16 +197,16 @@ The complete runnable example is
 [`examples/chambers/run.ini`](../examples/chambers/run.ini):
 
 ```powershell
-python.exe .\castem_pipeline_gui_scientific.py --headless .\examples\chambers\run.ini --validate-only
-python.exe .\castem_pipeline_gui_scientific.py --headless .\examples\chambers\run.ini
+python.exe .\dem_crack_mesher.py --headless .\examples\chambers\run.ini --validate-only
+python.exe .\dem_crack_mesher.py --headless .\examples\chambers\run.ini
 ```
 
 The headless report records all chamber dimensions, counts, and ratios.
 The source-free equivalent is:
 
 ```powershell
-python.exe .\castem_pipeline_gui_scientific.py --headless .\examples\python-only-chambers\run.ini --validate-only
-python.exe .\castem_pipeline_gui_scientific.py --headless .\examples\python-only-chambers\run.ini
+python.exe .\dem_crack_mesher.py --headless .\examples\python-only-chambers\run.ini --validate-only
+python.exe .\dem_crack_mesher.py --headless .\examples\python-only-chambers\run.ini
 ```
 
 ## OpenFOAM export
@@ -220,7 +219,7 @@ validation. The report stores the export summary under `mesh.openfoam`, and the
 run fails when the export fails.
 
 ```powershell
-python.exe .\castem_pipeline_gui_scientific.py --headless .\examples\openfoam\run.ini
+python.exe .\dem_crack_mesher.py --headless .\examples\openfoam\run.ini
 ```
 
 `run_openfoam = true` in `[mesh]` also runs the written case: natively on

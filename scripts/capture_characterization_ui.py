@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 def main() -> int:
     from PIL import ImageGrab
 
-    from castem_pipeline_gui_scientific import ScientificApp
+    from dem_crack_mesher.app.castem_pipeline_gui_scientific import ScientificApp
 
     app = ScientificApp()
     app.geometry("1440x1000+10+10")

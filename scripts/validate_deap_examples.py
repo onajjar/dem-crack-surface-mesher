@@ -18,8 +18,8 @@ import scipy
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from castem_pipeline_headless import load_setup, validate_setup  # noqa: E402
-from surface_generation import build_surface_grid  # noqa: E402
+from dem_crack_mesher.app.castem_pipeline_headless import load_setup, validate_setup  # noqa: E402
+from dem_crack_mesher.surface.surface_generation import build_surface_grid  # noqa: E402
 
 CASE_NAMES = ("1_simple", "2_large", "3_rebar", "4_brazilian")
 ABSOLUTE_TOLERANCE_M = 1.0e-12

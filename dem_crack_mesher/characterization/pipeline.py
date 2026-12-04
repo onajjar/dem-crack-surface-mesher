@@ -9,7 +9,7 @@ from typing import Any
 
 import numpy as np
 
-from surface_generation import SurfaceGrid, write_surface_grid
+from dem_crack_mesher.surface.surface_generation import SurfaceGrid, write_surface_grid
 
 from .aperture import calculate_apertures
 from .export import export_results

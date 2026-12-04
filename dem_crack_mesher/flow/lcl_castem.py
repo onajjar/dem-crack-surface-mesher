@@ -118,9 +118,9 @@ def castem_launcher(
     """
 
     try:
-        from platform_runtime import castem_command, resolve_castem_exe
+        from dem_crack_mesher.runtime.platform_runtime import castem_command, resolve_castem_exe
     except ImportError:
-        import castem_pipeline_gui_t13 as baseline
+        from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
 
         executable = baseline.resolve_castem_exe(version)
         return executable, lambda dgibi: ["cmd.exe", "/c", str(executable), Path(dgibi).name]
@@ -365,13 +365,13 @@ def solve_unit_problem(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Write the built-in deck template: ``python lcl_castem.py my_deck.dgibi``."""
+    """Write the built-in deck template: ``python dem_crack_mesher.py lcl-castem-deck my_deck.dgibi``."""
 
     import sys
 
     arguments = sys.argv[1:] if argv is None else argv
     if len(arguments) != 1 or arguments[0].startswith("-"):
-        print("usage: lcl_castem.py OUTPUT.dgibi   (writes the built-in Cast3M deck template)")
+        print("usage: dem_crack_mesher.py lcl-castem-deck OUTPUT.dgibi   (writes the built-in Cast3M deck template)")
         return 2
     target = Path(arguments[0])
     if target.exists():

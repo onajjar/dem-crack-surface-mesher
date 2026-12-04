@@ -10,9 +10,9 @@ import numpy as np
 import pytest
 from test_lcl_flow import plates, rough
 
-import lcl_castem
-import lcl_flow as lcl
-from lcl_flow import LCLSettings, solve_lcl
+from dem_crack_mesher.flow import lcl_castem
+from dem_crack_mesher.flow import lcl_flow as lcl
+from dem_crack_mesher.flow.lcl_flow import LCLSettings, solve_lcl
 
 CASTEM_VERSION = next(
     (version for version in ("25", "26", "24", "23") if lcl_castem.find_castem(version)), None
@@ -250,9 +250,9 @@ def test_the_deck_is_passed_to_the_windows_shell_by_name(monkeypatch, tmp_path):
 
     launcher = tmp_path / "Program Files" / "castem25.bat"
     try:
-        import platform_runtime
+        from dem_crack_mesher.runtime import platform_runtime
     except ImportError:  # Windows checkout: launcher rules of the baseline module
-        import castem_pipeline_gui_t13 as baseline
+        from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
 
         monkeypatch.setattr(baseline, "resolve_castem_exe", lambda version, **kwargs: launcher)
     else:

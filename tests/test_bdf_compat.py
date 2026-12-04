@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from bdf_compat import remove_degenerate_cquad4
+from dem_crack_mesher.mesh.bdf_compat import remove_degenerate_cquad4
 
 
 def test_repeated_node_cquad4_is_removed_without_changing_valid_card(

@@ -10,10 +10,10 @@ from scripts.verify_baseline import (
 )
 
 EXPECTED_RUNTIME_SHA256 = {
-    PurePosixPath("bpm_cfx.ico"): (
+    PurePosixPath("dem_crack_mesher/baseline/bpm_cfx.ico"): (
         "a906a62b5e698885bb7271784818fd75b816e389c79d27ccfbb69af7d1ca68c1"
     ),
-    PurePosixPath("castem_pipeline_gui_t13.py"): (
+    PurePosixPath("dem_crack_mesher/baseline/castem_pipeline_gui_t13.py"): (
         "7610c790c689ebaab40756f369b68a11930b50f11c11773857b103d22bb6fe82"
     ),
     PurePosixPath("source_codes/castem_tool.dgibi"): (

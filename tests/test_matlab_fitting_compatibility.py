@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from deap_crack_surface import (
+from dem_crack_mesher.surface.deap_crack_surface import (
     SurfaceConfig,
     _matlab_dot6,
     _matlab_linspace,

@@ -15,7 +15,7 @@ from typing import Mapping
 import numpy as np
 from scipy.special import ndtri
 
-from python_hole_interpolation import load_surface_csvs
+from dem_crack_mesher.mesh.python_hole_interpolation import load_surface_csvs
 
 SUPPORTED_SURFACE_MODES = {"csv", "deap", "fractal", "constant"}
 SUPPORTED_HEIGHT_DISTRIBUTIONS = {"gaussian", "uniform", "laplace", "lognormal"}
@@ -494,7 +494,7 @@ def build_surface_grid(source: SurfaceSource) -> SurfaceGrid:
     elif mode == "deap":
         if source.deap_results_dir is None:
             raise ValueError("DEAP mode requires deap_results_dir.")
-        from deap_crack_surface import SurfaceConfig, reconstruct_surface
+        from dem_crack_mesher.surface.deap_crack_surface import SurfaceConfig, reconstruct_surface
 
         result = reconstruct_surface(
             SurfaceConfig(

@@ -13,8 +13,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from castem_pipeline_headless import load_setup  # noqa: E402
-from surface_generation import build_surface_grid  # noqa: E402
+from dem_crack_mesher.app.castem_pipeline_headless import load_setup  # noqa: E402
+from dem_crack_mesher.surface.surface_generation import build_surface_grid  # noqa: E402
 
 OUTPUT = ROOT / "docs" / "assets" / "synthetic-surface-comparison.png"
 

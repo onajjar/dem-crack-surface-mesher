@@ -61,7 +61,7 @@ Tested with Ubuntu 26.04.1 LTS and OpenFOAM.com v2412
 Check what the tool finds:
 
 ```powershell
-python openfoam_runner.py --check
+python dem_crack_mesher.py openfoam-run --check
 ```
 
 It searches `/opt/openfoam*`, `/usr/lib/openfoam/openfoam*`,
@@ -78,7 +78,7 @@ matching `openfoam_version`.
 - **Headless:** set `run_openfoam = true` next to `export_openfoam = true` in
   `[mesh]`. The report stores the run under `mesh.openfoam.run`, and the run
   counts as failed when OpenFOAM does not finish.
-- **Command line:** `python openfoam_runner.py path\to\openfoam_case --report run.json`.
+- **Command line:** `python dem_crack_mesher.py openfoam-run path\to\openfoam_case --report run.json`.
 
 The runner sources OpenFOAM's `bashrc`, runs the case's `Allrun`, writes the
 whole output to `log.Allrun`, and counts the run as completed when the solver

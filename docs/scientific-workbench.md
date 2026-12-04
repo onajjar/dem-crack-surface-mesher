@@ -1,7 +1,8 @@
 # Scientific Workbench
 
-`castem_pipeline_gui_scientific.py` is the single launcher for the enhanced
-workflow. It adds a clearer scientific interface, accelerated bulk-hole
+`python dem_crack_mesher.py` opens the Scientific Workbench
+(`dem_crack_mesher/app/castem_pipeline_gui_scientific.py`), the single launcher
+for the enhanced workflow. It adds a clearer scientific interface, accelerated bulk-hole
 implementation, and optional inlet/outlet chambers without editing the
 immutable T13 GUI. It now also includes a complete source-free Python HEXA8
 backend. The existing Cast3M chamber algorithm remains integrated in the
@@ -55,8 +56,8 @@ capture.
     launching, does not require Gmsh, and writes `python_mesh_preview.png`
     automatically; the manual inspection button remains available.
 
-The previous `castem_pipeline_gui_python_holes.py` entry point is retained only
-as a compatibility wrapper and redirects to this workbench.
+The previous entry point, `dem_crack_mesher/app/castem_pipeline_gui_python_holes.py`,
+now holds the Workbench's Python hole-fill backend; running it opens this workbench.
 
 Changing a tracked path or parameter marks the validation state as stale. Mesh
 and FISS launches are mutually exclusive, and both buttons remain disabled

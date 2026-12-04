@@ -24,15 +24,15 @@ from typing import Callable, Sequence
 
 import numpy as np
 
-from chamber_geometry import ChamberParameters
-from python_hole_interpolation import (
+from dem_crack_mesher.mesh.chamber_geometry import ChamberParameters
+from dem_crack_mesher.mesh.python_hole_interpolation import (
     HoleGeometry,
     detect_hole_rings,
     interpolate_surface,
     normalize_hole_geometry,
     radial_layer_fractions,
 )
-from python_hole_interpolation import _nastran_float as _nastran_real16
+from dem_crack_mesher.mesh.python_hole_interpolation import _nastran_float as _nastran_real16
 
 LogFunction = Callable[[str], None]
 

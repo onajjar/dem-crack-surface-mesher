@@ -1,7 +1,7 @@
 """Compatibility backend for the scientific Cast3M workbench.
 
 The published ``castem_pipeline_gui_t13.py`` baseline remains untouched. New
-users should launch ``castem_pipeline_gui_scientific.py``; executing this file
+users should launch ``python dem_crack_mesher.py``; executing this file
 delegates to that same interface for backwards compatibility.
 """
 
@@ -11,23 +11,23 @@ import math
 from datetime import datetime
 from pathlib import Path
 
-import castem_pipeline_gui_t13 as baseline
-from bdf_compat import merge_bdfs_compatible
-from chamber_geometry import (
+from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
+from dem_crack_mesher.mesh.bdf_compat import merge_bdfs_compatible
+from dem_crack_mesher.mesh.chamber_geometry import (
     CHAMBER_OUTPUT_NAMES,
     chambers_from_params,
     patch_chamber_program,
 )
-from platform_runtime import (
-    castem_command,
-    install_legacy_resolvers,
-    resolve_castem_exe,
-)
-from python_hole_interpolation import build_python_holes_dgibi
-from stl_export import (
+from dem_crack_mesher.mesh.python_hole_interpolation import build_python_holes_dgibi
+from dem_crack_mesher.mesh.stl_export import (
     active_native_stl_sort_lines,
     comment_native_stl_export,
     export_boundary_bdfs_to_stl,
+)
+from dem_crack_mesher.runtime.platform_runtime import (
+    castem_command,
+    install_legacy_resolvers,
+    resolve_castem_exe,
 )
 
 install_legacy_resolvers(baseline)
@@ -279,7 +279,7 @@ class PythonHoleInterpolationApp(baseline.App):
 
 
 def main() -> None:
-    from castem_pipeline_gui_scientific import main as scientific_main
+    from dem_crack_mesher.app.castem_pipeline_gui_scientific import main as scientific_main
 
     scientific_main()
 

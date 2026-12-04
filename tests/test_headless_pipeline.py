@@ -5,10 +5,10 @@ from types import SimpleNamespace
 
 import pytest
 
-import castem_pipeline_gui_scientific as scientific
-from castem_pipeline_headless import load_setup, validate_setup
-from characterization_gui import CharacterizationPanel
-from python_hole_interpolation import HoleGeometry
+from dem_crack_mesher.app import castem_pipeline_gui_scientific as scientific
+from dem_crack_mesher.app.castem_pipeline_headless import load_setup, validate_setup
+from dem_crack_mesher.app.characterization_gui import CharacterizationPanel
+from dem_crack_mesher.mesh.python_hole_interpolation import HoleGeometry
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "examples" / "scientific-run.ini"

@@ -15,8 +15,8 @@ From the repository root, on Linux:
 or on Windows:
 
 ```powershell
-python.exe .\castem_pipeline_gui_scientific.py --headless .\examples\openfoam\run.ini --validate-only
-python.exe .\castem_pipeline_gui_scientific.py --headless .\examples\openfoam\run.ini
+python.exe .\dem_crack_mesher.py --headless .\examples\openfoam\run.ini --validate-only
+python.exe .\dem_crack_mesher.py --headless .\examples\openfoam\run.ini
 ```
 
 The working directory `_runtime/openfoam-example/` receives the usual BDF mesh

@@ -17,7 +17,7 @@ from typing import Callable, Iterable
 
 import numpy as np
 
-from chamber_geometry import CHAMBER_STL_SURFACES
+from dem_crack_mesher.mesh.chamber_geometry import CHAMBER_STL_SURFACES
 
 
 @dataclass(frozen=True)

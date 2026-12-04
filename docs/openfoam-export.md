@@ -61,12 +61,12 @@ headless report (`headless-run-report.json`) stores the export summary under
 ### Command line, for an existing run
 
 ```bash
-python3 openfoam_export.py path/to/run_directory --solver rhoSimpleFoam --openfoam-version org
-python3 openfoam_export.py path/to/combined_mesh.bdf -o my_case --format binary
-python3 openfoam_export.py --help
+python3 dem_crack_mesher.py openfoam-export path/to/run_directory --solver rhoSimpleFoam --openfoam-version org
+python3 dem_crack_mesher.py openfoam-export path/to/combined_mesh.bdf -o my_case --format binary
+python3 dem_crack_mesher.py openfoam-export --help
 ```
 
-On Windows, call `python.exe .\openfoam_export.py` with the same arguments.
+On Windows, call `python.exe .\dem_crack_mesher.py openfoam-export` with the same arguments.
 `--output-frame auto` (default) writes the points in the frame of the source
 BDF (its `dem-crack-surface-mesher frame` comment, else the fitted frame);
 `fitted`, `XY`, `YZ` or `ZX` select the frame explicitly.
@@ -76,7 +76,7 @@ Then, inside an OpenFOAM environment (Linux, or WSL or Docker on Windows):
 cd path/to/run_directory/openfoam_case && ./Allrun
 ```
 
-On Windows, `python openfoam_runner.py path\to\openfoam_case` (or **Run case
+On Windows, `python dem_crack_mesher.py openfoam-run path\to\openfoam_case` (or **Run case
 in OpenFOAM** in the workbench, or `run_openfoam = true` in a headless file)
 runs it in WSL; see [Windows and WSL](windows-wsl.md). `Allrun` runs
 `checkMesh`, then the solver (with `decomposePar`, `mpirun` and

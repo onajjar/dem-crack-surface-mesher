@@ -34,7 +34,7 @@ def test_container_distribution_is_complete_and_non_privileged() -> None:
     assert 'python -c "import tkinter; print(tkinter.TkVersion)"' in dockerfile
     assert "python scripts/verify_baseline.py" in dockerfile
     assert 'USER 1000:1000' in dockerfile
-    assert 'ENTRYPOINT ["python", "castem_pipeline_gui_scientific.py"]' in dockerfile
+    assert 'ENTRYPOINT ["python", "dem_crack_mesher.py"]' in dockerfile
     assert "container-output" in compose
     assert "privileged:" not in compose
     assert "/var/run/docker.sock" not in compose

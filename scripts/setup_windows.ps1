@@ -188,4 +188,4 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host "Windows environment is ready."
 Write-Host "Activate it with: .\.venv\Scripts\Activate.ps1"
-Write-Host "Launch the Workbench with: python castem_pipeline_gui_scientific.py"
+Write-Host "Launch the Workbench with: python dem_crack_mesher.py"

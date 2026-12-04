@@ -2,18 +2,18 @@ from pathlib import Path
 
 import pytest
 
-import castem_pipeline_gui_t13 as baseline
-from castem_pipeline_gui_python_holes import (
+from dem_crack_mesher.app.castem_pipeline_gui_python_holes import (
     expected_mesh_output_names,
     patch_mesh_program,
 )
-from castem_pipeline_gui_scientific import ScientificApp
-from castem_pipeline_headless import load_setup, validate_setup
-from chamber_geometry import (
+from dem_crack_mesher.app.castem_pipeline_gui_scientific import ScientificApp
+from dem_crack_mesher.app.castem_pipeline_headless import load_setup, validate_setup
+from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
+from dem_crack_mesher.mesh.chamber_geometry import (
     CHAMBER_OUTPUT_NAMES,
     ChamberParameters,
 )
-from stl_export import boundary_output_pairs
+from dem_crack_mesher.mesh.stl_export import boundary_output_pairs
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "examples" / "chambers" / "run.ini"
@@ -111,7 +111,7 @@ def test_chamber_source_owns_geometry_and_python_only_patches_parameters() -> No
     assert "SORT 'NAS' surf_ch_in_interface" in program
     assert "SORT 'NAS' surf_ch_out_outer" in program
 
-    python_source = (ROOT / "chamber_geometry.py").read_text(encoding="utf-8")
+    python_source = (ROOT / "dem_crack_mesher" / "mesh" / "chamber_geometry.py").read_text(encoding="utf-8")
     assert "vo_ch_in_base" not in python_source
     assert "CHAMBER_CONSTRUCTION" not in python_source
     assert "CHAMBER_EXPORTS" not in python_source

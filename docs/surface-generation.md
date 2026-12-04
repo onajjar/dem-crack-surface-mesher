@@ -125,9 +125,9 @@ these files.
 ## Reproduction and verification
 
 ```powershell
-python -B castem_pipeline_gui_scientific.py --headless examples\surfaces\fractal-hurst.ini --validate-only
-python -B castem_pipeline_gui_scientific.py --headless examples\surfaces\fractal-advanced.ini --validate-only
-python -B castem_pipeline_gui_scientific.py --headless examples\surfaces\fractal-hurst.ini
+python -B dem_crack_mesher.py --headless examples\surfaces\fractal-hurst.ini --validate-only
+python -B dem_crack_mesher.py --headless examples\surfaces\fractal-advanced.ini --validate-only
+python -B dem_crack_mesher.py --headless examples\surfaces\fractal-hurst.ini
 
 python -B scripts\verify_shape_interfaces.py `
   --config examples\surfaces\fractal-hurst.ini `

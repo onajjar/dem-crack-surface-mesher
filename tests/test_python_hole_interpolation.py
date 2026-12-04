@@ -5,14 +5,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import castem_pipeline_gui_t13 as baseline
-from castem_pipeline_gui_python_holes import (
+from dem_crack_mesher.app.castem_pipeline_gui_python_holes import (
     archive_existing_mesh_outputs,
     expected_mesh_output_names,
     patch_mesh_program,
 )
-from chamber_geometry import ChamberParameters
-from python_hole_interpolation import (
+from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
+from dem_crack_mesher.mesh.chamber_geometry import ChamberParameters
+from dem_crack_mesher.mesh.python_hole_interpolation import (
     HoleGeometry,
     SurfaceFillMesh,
     build_python_holes_dgibi,

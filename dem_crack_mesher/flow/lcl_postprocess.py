@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from lcl_flow import EtaTable, LCLResult, LCLSettings, evaluate_eta
+from dem_crack_mesher.flow.lcl_flow import EtaTable, LCLResult, LCLSettings, evaluate_eta
 
 INK = "#191919"
 MUTED = "#666666"

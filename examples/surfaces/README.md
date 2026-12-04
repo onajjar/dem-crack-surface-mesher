@@ -25,10 +25,10 @@ Every generated grid records target and achieved wall/aperture statistics.
 Validate without launching Cast3M:
 
 ```powershell
-python -B castem_pipeline_headless.py examples\surfaces\fractal-hurst.ini --validate-only
-python -B castem_pipeline_headless.py examples\surfaces\fractal-dimension.ini --validate-only
-python -B castem_pipeline_headless.py examples\surfaces\fractal-advanced.ini --validate-only
-python -B castem_pipeline_headless.py examples\surfaces\constant-planes.ini --validate-only
+python -B dem_crack_mesher.py headless examples\surfaces\fractal-hurst.ini --validate-only
+python -B dem_crack_mesher.py headless examples\surfaces\fractal-dimension.ini --validate-only
+python -B dem_crack_mesher.py headless examples\surfaces\fractal-advanced.ini --validate-only
+python -B dem_crack_mesher.py headless examples\surfaces\constant-planes.ini --validate-only
 ```
 
 Remove `--validate-only` to run the complete mesh workflow. Generated CSV files

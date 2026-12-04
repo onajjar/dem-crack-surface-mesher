@@ -14,8 +14,8 @@ From the repository root, on Linux:
 or on Windows:
 
 ```powershell
-python.exe .\castem_pipeline_gui_scientific.py --headless .\examples\lcl\run.ini --validate-only
-python.exe .\castem_pipeline_gui_scientific.py --headless .\examples\lcl\run.ini
+python.exe .\dem_crack_mesher.py --headless .\examples\lcl\run.ini --validate-only
+python.exe .\dem_crack_mesher.py --headless .\examples\lcl\run.ini
 ```
 
 The run solves four inlet pressures on the inclined mid-surface with the
@@ -36,7 +36,7 @@ lcl_opening.png   lcl_eta.png          lcl_profiles.png  lcl_flow_curve.png
 Open the fields interactively with:
 
 ```bash
-python3 lcl_gui.py _runtime/lcl-example/lcl_results
+python3 dem_crack_mesher.py lcl-results _runtime/lcl-example/lcl_results
 ```
 
 or run the same case from the **LCL flow** tab of the Scientific Workbench

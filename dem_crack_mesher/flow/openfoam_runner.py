@@ -8,8 +8,8 @@ next to the exported files.  On Linux the same script runs directly.
 
 Command line::
 
-    python openfoam_runner.py path/to/openfoam_case        # run ./Allrun
-    python openfoam_runner.py --check                      # report the installation
+    python dem_crack_mesher.py openfoam-run path/to/openfoam_case   # run ./Allrun
+    python dem_crack_mesher.py openfoam-run --check                 # report the installation
 
 Environment overrides: ``OPENFOAM_BASHRC`` (the Linux path of OpenFOAM's
 ``etc/bashrc``) and ``DEM_WSL_DISTRO`` (the WSL distribution to use).
@@ -31,7 +31,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable
 
-import platform_runtime
+from dem_crack_mesher.runtime import platform_runtime
 
 LogFunction = Callable[[str], None]
 

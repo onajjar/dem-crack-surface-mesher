@@ -4,18 +4,18 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import castem_pipeline_gui_t13 as baseline
-import castem_pipeline_headless as headless
-from castem_pipeline_headless import load_setup, validate_setup
-from python_hole_interpolation import HoleGeometry, load_surface_csvs
-from python_volume_mesher import (
+from dem_crack_mesher.app import castem_pipeline_headless as headless
+from dem_crack_mesher.app.castem_pipeline_headless import load_setup, validate_setup
+from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
+from dem_crack_mesher.mesh.python_hole_interpolation import HoleGeometry, load_surface_csvs
+from dem_crack_mesher.mesh.python_volume_mesher import (
     build_python_volume_mesh,
     build_surface_topology,
     cast3m_fixed_count_fractions,
     hexa8_quality,
     write_python_mesh_outputs,
 )
-from surface_generation import build_surface_grid
+from dem_crack_mesher.surface.surface_generation import build_surface_grid
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "examples" / "python-only-chambers" / "run.ini"

@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 def main() -> int:
     from PIL import Image, ImageDraw, ImageFont, ImageGrab
 
-    from castem_pipeline_gui_scientific import ScientificApp
+    from dem_crack_mesher.app.castem_pipeline_gui_scientific import ScientificApp
 
     app = ScientificApp()
     # Keep the capture clear of unrelated desktop notifications while retaining

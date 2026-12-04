@@ -40,7 +40,7 @@ Cast3M visualization use the same selected volume.
 ## Python boundary in Cast3M mode
 
 Python does not contain or inject Cast3M program text for chamber geometry. The
-`chamber_geometry.py` module only:
+`dem_crack_mesher/mesh/chamber_geometry.py` module only:
 
 1. validates dimensions, element counts, and grading ratios;
 2. sets `opti_chamb` to `0` or `1`;
@@ -52,7 +52,7 @@ hole-interpolation block in the generated run copy. That optimization is
 independent of the chamber geometry already present in the Cast3M source.
 
 Source-free `python_only` is a separate backend:
-`python_volume_mesher.py` consumes the same validated chamber values and
+`dem_crack_mesher/mesh/python_volume_mesher.py` consumes the same validated chamber values and
 constructs equivalent HEXA8 topology without reading, patching, or executing
 the DGIBI file. This separation preserves the single-source rule for every
 Cast3M run while allowing meshing without Cast3M. See
@@ -63,21 +63,21 @@ Cast3M run while allowing meshing without Cast3M. See
 Validate the complete chamber configuration without starting Cast3M:
 
 ```powershell
-python.exe .\castem_pipeline_gui_scientific.py --headless `
+python.exe .\dem_crack_mesher.py --headless `
   .\examples\chambers\run.ini --validate-only
 ```
 
 Generate the chamber mesh:
 
 ```powershell
-python.exe .\castem_pipeline_gui_scientific.py --headless `
+python.exe .\dem_crack_mesher.py --headless `
   .\examples\chambers\run.ini
 ```
 
 Run the ordinary chamber-disabled example:
 
 ```powershell
-python.exe .\castem_pipeline_gui_scientific.py --headless `
+python.exe .\dem_crack_mesher.py --headless `
   .\examples\scientific-run.ini
 ```
 
@@ -87,7 +87,7 @@ controlled by `[chambers] enabled`, which maps directly to `opti_chamb`.
 The source-free case intentionally omits the template:
 
 ```powershell
-python.exe .\castem_pipeline_gui_scientific.py --headless `
+python.exe .\dem_crack_mesher.py --headless `
   .\examples\python-only-chambers\run.ini
 ```
 

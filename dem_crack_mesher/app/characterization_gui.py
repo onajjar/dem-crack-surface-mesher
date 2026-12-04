@@ -10,13 +10,13 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import Any, Callable
 
-from crack_characterization import (
+from dem_crack_mesher.characterization import (
     AnalysisResult,
     CharacterizationConfig,
     SyntheticConfig,
     characterize_surface,
 )
-from surface_generation import SurfaceSource, build_surface_grid
+from dem_crack_mesher.surface.surface_generation import SurfaceSource, build_surface_grid
 
 
 class _Tooltip:

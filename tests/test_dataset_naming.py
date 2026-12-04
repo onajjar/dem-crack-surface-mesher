@@ -5,9 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from castem_pipeline_gui_scientific import ScientificApp
-from castem_pipeline_headless import load_setup
-from dataset_naming import parse_csv_filename_metadata, parse_csv_set_metadata
+from dem_crack_mesher.app.castem_pipeline_gui_scientific import ScientificApp
+from dem_crack_mesher.app.castem_pipeline_headless import load_setup
+from dem_crack_mesher.surface.dataset_naming import (
+    parse_csv_filename_metadata,
+    parse_csv_set_metadata,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "examples" / "scientific-run.ini"

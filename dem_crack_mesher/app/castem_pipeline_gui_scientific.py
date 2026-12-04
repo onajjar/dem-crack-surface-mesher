@@ -21,47 +21,53 @@ from dataclasses import dataclass
 from pathlib import Path
 from tkinter import messagebox, ttk
 
-import castem_pipeline_gui_t13 as baseline
-from bdf_compat import merge_bdfs_compatible
-from castem_pipeline_gui_python_holes import (
+from dem_crack_mesher.app.castem_pipeline_gui_python_holes import (
     PythonHoleInterpolationApp,
     archive_existing_mesh_outputs,
     existing_mesh_outputs,
     missing_mesh_outputs,
 )
-from chamber_geometry import (
-    ChamberParameters,
-    chambers_from_params,
-)
-from characterization_gui import CharacterizationPanel
-from dataset_naming import parse_csv_set_metadata
-from lcl_gui import LCLPanel
-from mesh_frame import apply_output_frame, resolve_output_orientation
-from openfoam_export import (
+from dem_crack_mesher.app.characterization_gui import CharacterizationPanel
+from dem_crack_mesher.app.lcl_gui import LCLPanel
+from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
+from dem_crack_mesher.flow.openfoam_export import (
     SUPPORTED_SPLITS,
     OpenFOAMSettings,
     export_summary,
     export_workdir,
 )
-from platform_runtime import (
-    adapt_legacy_castem_command,
-    h5py_problem,
-    launch_gmsh,
-    open_with_default_application,
-    resolve_castem_exe,
+from dem_crack_mesher.mesh.bdf_compat import merge_bdfs_compatible
+from dem_crack_mesher.mesh.chamber_geometry import (
+    ChamberParameters,
+    chambers_from_params,
 )
-from python_hole_interpolation import (
+from dem_crack_mesher.mesh.mesh_frame import apply_output_frame, resolve_output_orientation
+from dem_crack_mesher.mesh.python_hole_interpolation import (
     HoleGeometry,
     detect_hole_rings,
     hole_boundary_vertices,
     normalize_hole_geometry,
     radial_layer_fractions,
 )
-from python_volume_mesher import write_python_mesh_outputs
-from stl_export import export_boundary_bdfs_to_stl
-from surface_generation import SurfaceGrid, SurfaceSource, build_surface_grid, write_surface_grid
+from dem_crack_mesher.mesh.python_volume_mesher import write_python_mesh_outputs
+from dem_crack_mesher.mesh.stl_export import export_boundary_bdfs_to_stl
+from dem_crack_mesher.runtime.platform_runtime import (
+    adapt_legacy_castem_command,
+    h5py_problem,
+    launch_gmsh,
+    open_with_default_application,
+    resolve_castem_exe,
+)
+from dem_crack_mesher.surface.dataset_naming import parse_csv_set_metadata
+from dem_crack_mesher.surface.surface_generation import (
+    SurfaceGrid,
+    SurfaceSource,
+    build_surface_grid,
+    write_surface_grid,
+)
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]  # the repository folder
+APP_ICON = ROOT / "dem_crack_mesher" / "baseline" / "bpm_cfx.ico"
 DEFAULT_MESH_TEMPLATE = ROOT / "source_codes" / "castem_tool.dgibi"
 DEFAULT_FISS_TEMPLATE = ROOT / "source_codes" / "fuite_fissure.dgibi"
 DOCUMENTED_INPUT = ROOT / "examples" / "input"
@@ -128,6 +134,10 @@ class ScientificApp(PythonHoleInterpolationApp):
 
     def __init__(self) -> None:
         super().__init__()
+        try:  # the original GUI looks for its icon in the current folder only
+            self.iconbitmap(str(APP_ICON))
+        except tk.TclError:  # no .ico support outside Windows
+            pass
         self.dgibi_var.set(str(DEFAULT_MESH_TEMPLATE))
         self.fiss_dgibi_var.set(str(DEFAULT_FISS_TEMPLATE))
         self.title("Cast3M Crack Meshing Workbench")
@@ -2854,7 +2864,7 @@ class ScientificApp(PythonHoleInterpolationApp):
     def _run_openfoam_case(self) -> None:
         """Run the exported case's Allrun in OpenFOAM (inside WSL on Windows)."""
 
-        import openfoam_runner
+        from dem_crack_mesher.flow import openfoam_runner
 
         if self._active_operation is not None:
             messagebox.showwarning("Solver busy", "Wait for the active operation to finish.")
@@ -3079,15 +3089,15 @@ def main(argv: list[str] | None = None) -> int:
     if args and args[0] in {"-h", "--help"}:
         print(
             "Usage:\n"
-            "  python castem_pipeline_gui_scientific.py\n"
-            "  python castem_pipeline_gui_scientific.py --headless CONFIG "
+            "  python dem_crack_mesher.py\n"
+            "  python dem_crack_mesher.py --headless CONFIG "
             "[--surface-mode MODE] [--validate-only]\n\n"
             "With no arguments, open the scientific workbench. Use --headless to "
             "run an INI configuration without creating a GUI."
         )
         return 0
     if args and args[0] == "--headless":
-        from castem_pipeline_headless import main as headless_main
+        from dem_crack_mesher.app.castem_pipeline_headless import main as headless_main
 
         return headless_main(args[1:])
     if args:

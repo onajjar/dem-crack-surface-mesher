@@ -3,8 +3,8 @@ from pathlib import Path
 
 import numpy as np
 
-from crack_characterization import CharacterizationConfig, characterize_surface
-from surface_generation import SurfaceGrid
+from dem_crack_mesher.characterization import CharacterizationConfig, characterize_surface
+from dem_crack_mesher.surface.surface_generation import SurfaceGrid
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = (

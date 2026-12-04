@@ -11,9 +11,41 @@ surface into Cast3M meshes; prepares a combined NASTRAN BDF for downstream CFD
 import; and optionally evaluates crack flow with Cast3M's `FISS` operator.
 
 > **Baseline status:** `v0.1.0-baseline` preserves the historical T13 program.
-> `castem_pipeline_gui_t13.py` and the files listed in `BASELINE_SHA256SUMS`
+> `dem_crack_mesher/baseline/castem_pipeline_gui_t13.py` and the files listed in `BASELINE_SHA256SUMS`
 > remain byte-for-byte protected; current additions are isolated in the
 > scientific launcher, supporting modules, and explicitly additive sources.
+
+## Where things are
+
+Everything starts from one file in this folder:
+
+```powershell
+python dem_crack_mesher.py            # open the Scientific Workbench
+python dem_crack_mesher.py --help     # list the other commands
+```
+
+The other commands run an INI configuration without a window (`headless`),
+the LCL flow solver (`lcl-flow`), OpenFOAM export and runs (`openfoam-export`,
+`openfoam-run`), DEAP fitting (`deap-fit`) and the original T13 GUI
+(`baseline-gui`). The code is grouped by topic:
+
+| Folder | What is in it |
+|---|---|
+| `dem_crack_mesher/app/` | the Workbench window and its tabs, and the headless INI runner |
+| `dem_crack_mesher/surface/` | crack surfaces: DEAP fitting, MATLAB-compatible arithmetic, CSV and synthetic sources |
+| `dem_crack_mesher/mesh/` | volume meshes: Python HEXA8 mesher, hole fills, chambers, STL and BDF output |
+| `dem_crack_mesher/flow/` | flow through the crack: LCL solver and its Cast3M backend, OpenFOAM export and runs |
+| `dem_crack_mesher/characterization/` | aperture, roughness, wavelet and flow statistics of a surface |
+| `dem_crack_mesher/runtime/` | finding Cast3M and OpenFOAM on Windows, Linux and WSL |
+| `dem_crack_mesher/baseline/` | the original T13 GUI and its icon, byte-for-byte unchanged |
+| `source_codes/` | Cast3M decks (GIBIANE) and the FISS operator source |
+| `examples/` | ready-to-run INI configurations with inputs and reference outputs |
+| `docs/` | one guide per topic, and the validation evidence |
+| `scripts/`, `validation/` | baseline check, validation runs, figure tools |
+| `tests/` | the test suite (`python -m pytest`) |
+| `legacy/matlab/` | the original MATLAB scripts |
+
+[Repository layout](#repository-layout) lists every file.
 
 ## Citation
 
@@ -107,9 +139,9 @@ The committed examples were executed with Cast3M 25 and the same circle/rectangl
 All 5,180 HEXA8 elements and all 41,440 evaluated element corners in each real BDF had consistent positive, non-zero Jacobians. Cast3M returned `0` at error level `0` and also emitted its existing signalling `IEEE_INVALID_FLAG` notice. These checks establish execution and interface topology, not full integration-point quality or CFD suitability.
 
 ```powershell
-python castem_pipeline_gui_scientific.py --headless examples\surfaces\fractal-hurst.ini
-python castem_pipeline_gui_scientific.py --headless examples\surfaces\fractal-advanced.ini
-python castem_pipeline_gui_scientific.py --headless examples\surfaces\constant-planes.ini
+python dem_crack_mesher.py --headless examples\surfaces\fractal-hurst.ini
+python dem_crack_mesher.py --headless examples\surfaces\fractal-advanced.ini
+python dem_crack_mesher.py --headless examples\surfaces\constant-planes.ini
 ```
 
 See [Structured surface generation](docs/surface-generation.md) for the spectral model, wall construction, units, reproducibility contract, and limitations.
@@ -162,14 +194,15 @@ The two-hole run carried the same `IEEE_INVALID_FLAG` notice and the same valida
 
 ### Scientific launcher and accelerated hole path
 
-`castem_pipeline_gui_scientific.py` is the single launcher for the enhanced
-workflow. It keeps the historical T13 GUI unchanged while offering the
+`python dem_crack_mesher.py` opens the Scientific Workbench
+(`dem_crack_mesher/app/castem_pipeline_gui_scientific.py`), the single launcher
+for the enhanced workflow. It keeps the historical T13 GUI unchanged while offering the
 original reference mode, the fast bulk Python-hole + Cast3M mode, and a
 source-free Python-only HEXA8 mode. Optional inlet/outlet chambers are
 available from the same interface.
 
 ```powershell
-python castem_pipeline_gui_scientific.py
+python dem_crack_mesher.py
 ```
 
 Select **Python-only HEXA8 — no DGIBI, Cast3M, or Gmsh** to construct the
@@ -183,9 +216,9 @@ of requiring an external viewer.
 The documented source-free chamber case runs without either source-file entry:
 
 ```powershell
-python.exe .\castem_pipeline_gui_scientific.py --headless `
+python.exe .\dem_crack_mesher.py --headless `
   .\examples\python-only-chambers\run.ini --validate-only
-python.exe .\castem_pipeline_gui_scientific.py --headless `
+python.exe .\dem_crack_mesher.py --headless `
   .\examples\python-only-chambers\run.ini
 ```
 
@@ -213,7 +246,7 @@ Enable **inlet and outlet chambers** in the same Mesh & holes tab, or use the
 one-click **Python-only chamber example** preset. In both Cast3M modes,
 `source_codes/castem_tool.dgibi` remains the one maintained mesh source and
 owns its guarded `opti_chamb` construction. In Python-only mode,
-`python_volume_mesher.py` independently constructs the equivalent topology and
+`dem_crack_mesher/mesh/python_volume_mesher.py` independently constructs the equivalent topology and
 does not read that source. Both implementations write separate inlet/outlet
 volumes and named boundary BDFs. The shared height is split above and below the
 crack; inlet/outlet lengths, height/length cell counts, and four grading ratios
@@ -289,7 +322,7 @@ All characterization artifacts are written to
 `<selected working directory>\characterization`.
 
 ```powershell
-python.exe .\castem_pipeline_gui_scientific.py
+python.exe .\dem_crack_mesher.py
 ```
 
 ![Current scientific workbench walkthrough covering advanced fractal inputs, geometry, mesh controls, characterization, run results, and FISS setup](docs/assets/demo.gif)
@@ -320,14 +353,14 @@ explains every result and every synthetic-only input.
 The same scientific mesh and FISS settings can be supplied in a plain INI file, with no Tk window:
 
 ```powershell
-python castem_pipeline_gui_scientific.py --headless examples\scientific-run.ini --validate-only
-python castem_pipeline_gui_scientific.py --headless examples\scientific-run.ini
-python castem_pipeline_gui_scientific.py --headless examples\chambers\run.ini --validate-only
-python castem_pipeline_gui_scientific.py --headless examples\chambers\run.ini
-python castem_pipeline_gui_scientific.py --headless examples\python-only-chambers\run.ini --validate-only
-python castem_pipeline_gui_scientific.py --headless examples\python-only-chambers\run.ini
-python castem_pipeline_gui_scientific.py --headless examples\deap\1_simple\run.ini --surface-mode deap --validate-only
-python castem_pipeline_gui_scientific.py --headless examples\deap\1_simple\run.ini --surface-mode csv --validate-only
+python dem_crack_mesher.py --headless examples\scientific-run.ini --validate-only
+python dem_crack_mesher.py --headless examples\scientific-run.ini
+python dem_crack_mesher.py --headless examples\chambers\run.ini --validate-only
+python dem_crack_mesher.py --headless examples\chambers\run.ini
+python dem_crack_mesher.py --headless examples\python-only-chambers\run.ini --validate-only
+python dem_crack_mesher.py --headless examples\python-only-chambers\run.ini
+python dem_crack_mesher.py --headless examples\deap\1_simple\run.ini --surface-mode deap --validate-only
+python dem_crack_mesher.py --headless examples\deap\1_simple\run.ini --surface-mode csv --validate-only
 ```
 
 The committed configurations list every surface, path, mesh, hole, chamber,
@@ -355,12 +388,12 @@ directory. An existing run directory or merged BDF can be exported from the
 command line:
 
 ```powershell
-python openfoam_export.py path\to\run_directory --solver rhoSimpleFoam --openfoam-version org
-python castem_pipeline_gui_scientific.py --headless examples\openfoam\run.ini
+python dem_crack_mesher.py openfoam-export path\to\run_directory --solver rhoSimpleFoam --openfoam-version org
+python dem_crack_mesher.py --headless examples\openfoam\run.ini
 ```
 
 The case is written natively on Windows. **Run case in OpenFOAM** on the Mesh
-tab, `run_openfoam = true` in `[mesh]`, or `python openfoam_runner.py
+tab, `run_openfoam = true` in `[mesh]`, or `python dem_crack_mesher.py openfoam-run
 path\to\openfoam_case` runs it with OpenFOAM installed in a WSL 2
 distribution and reports the final flow rates (see
 [Windows and WSL](docs/windows-wsl.md)); Docker or a Linux machine also work.
@@ -379,9 +412,9 @@ headless file, solves `div(K grad P^2) = 0` on the surface grid selected in
 tab 1 and post-processes the result in the tool:
 
 ```powershell
-python castem_pipeline_gui_scientific.py --headless examples\lcl\run.ini
-python lcl_gui.py _runtime\lcl-example\lcl_results        # fields, profiles, flow curve
-python lcl_flow.py x.csv y.csv zmin.csv zmax.csv --set "eta=min(1,(e_um/100)**1.2)"
+python dem_crack_mesher.py --headless examples\lcl\run.ini
+python dem_crack_mesher.py lcl-results _runtime\lcl-example\lcl_results        # fields, profiles, flow curve
+python dem_crack_mesher.py lcl-flow x.csv y.csv zmin.csv zmax.csv --set "eta=min(1,(e_um/100)**1.2)"
 ```
 
 `K` is written on the inclined mid-surface (`K = eta e^3/12 sqrt(det G) G^-1`)
@@ -500,13 +533,13 @@ $env:GMSH_PATH = 'path\to\gmsh.exe'
 
 ## Quick start
 
-Launch the scientific application from the repository root so the existing icon and documented examples are discoverable:
+Launch the Scientific Workbench from the repository folder (the documented example paths are relative to it):
 
 ```powershell
-python castem_pipeline_gui_scientific.py
+python dem_crack_mesher.py
 ```
 
-The immutable `castem_pipeline_gui_t13.py` remains available when an exact historical-baseline run is required.
+The immutable `dem_crack_mesher/baseline/castem_pipeline_gui_t13.py` remains available when an exact historical-baseline run is required.
 
 Then:
 
@@ -622,20 +655,40 @@ The template builds lines through the crack, derives local opening and extent, a
 
 ```text
 .
-├── castem_pipeline_gui_scientific.py    # primary enhanced launcher
-├── castem_pipeline_gui_python_holes.py  # compatibility redirect/backend
-├── castem_pipeline_headless.py          # compatibility headless backend/entry point
-├── python_hole_interpolation.py         # bulk inflated fill generation
-├── python_volume_mesher.py              # source-free HEXA8 backend and exports
-├── chamber_geometry.py                  # shared chamber values and validation
-├── openfoam_export.py                   # OpenFOAM polyMesh and case export (also a CLI)
-├── lcl_flow.py                          # local cubic law solver and result files (also a CLI)
-├── lcl_postprocess.py                   # LCL field maps, profiles and flow curve
-├── lcl_gui.py                           # "LCL flow" tab and post-processing window
-├── lcl_castem.py                        # optional Cast3M backend of the LCL solver
-├── surface_generation.py                # CSV, self-affine, and planar surface sources
-├── castem_pipeline_gui_t13.py           # unchanged baseline GUI
-├── bpm_cfx.ico                  # unchanged GUI icon
+├── dem_crack_mesher.py          # the one entry point (--help lists the commands)
+├── dem_crack_mesher/
+│   ├── cli.py                   # the commands of dem_crack_mesher.py
+│   ├── app/
+│   │   ├── castem_pipeline_gui_scientific.py   # Scientific Workbench
+│   │   ├── castem_pipeline_gui_python_holes.py # Workbench backend: Python hole fills
+│   │   ├── castem_pipeline_headless.py         # headless INI runner
+│   │   ├── characterization_gui.py             # "Characterization" tab
+│   │   └── lcl_gui.py                          # "LCL flow" tab and post-processing window
+│   ├── surface/
+│   │   ├── surface_generation.py     # CSV, DEAP, self-affine and planar surface sources
+│   │   ├── deap_crack_surface.py     # DEAP fitting, MATLAB-compatible (provenance-hashed)
+│   │   ├── matlab_floating_point.py  # MATLAB-compatible floating-point kernels
+│   │   ├── matlab_lapack.py          # MATLAB-compatible pivoted QR
+│   │   └── dataset_naming.py         # DEAP dataset metadata from CSV file names
+│   ├── mesh/
+│   │   ├── python_volume_mesher.py       # source-free HEXA8 mesher and exports
+│   │   ├── python_hole_interpolation.py  # bulk inflated hole fills
+│   │   ├── chamber_geometry.py           # inlet/outlet chamber values and validation
+│   │   ├── mesh_frame.py                 # coordinate frame of the mesh outputs
+│   │   ├── stl_export.py                 # STL from the boundary BDF files
+│   │   └── bdf_compat.py                 # merged-BDF normalizations
+│   ├── flow/
+│   │   ├── lcl_flow.py          # local cubic law solver and result files
+│   │   ├── lcl_postprocess.py   # LCL field maps, profiles and flow curve
+│   │   ├── lcl_castem.py        # optional Cast3M backend of the LCL solver
+│   │   ├── openfoam_export.py   # OpenFOAM polyMesh and case export
+│   │   └── openfoam_runner.py   # run an exported case (through WSL on Windows)
+│   ├── characterization/        # aperture, roughness, wavelet and flow statistics
+│   ├── runtime/
+│   │   └── platform_runtime.py  # Cast3M/OpenFOAM discovery and the WSL bridge
+│   └── baseline/
+│       ├── castem_pipeline_gui_t13.py   # unchanged baseline GUI
+│       └── bpm_cfx.ico                  # unchanged GUI icon
 ├── source_codes/                # one integrated mesh source plus separate FISS sources
 ├── examples/
 │   ├── input/                   # existing 50 × 50 CSV quartet
@@ -782,7 +835,7 @@ Set `CASTEM_PATH` to the batch file or its containing directory, or enter a vers
 
 **OpenFOAM was not found**
 
-Install OpenFOAM in a WSL 2 distribution and check it with `python openfoam_runner.py --check`; set `OPENFOAM_BASHRC` for an installation outside the standard folders. `wsl -l -v` must list a distribution: installing WSL alone is not enough (`wsl --install -d Ubuntu`).
+Install OpenFOAM in a WSL 2 distribution and check it with `python dem_crack_mesher.py openfoam-run --check`; set `OPENFOAM_BASHRC` for an installation outside the standard folders. `wsl -l -v` must list a distribution: installing WSL alone is not enough (`wsl --install -d Ubuntu`).
 
 **Gmsh executable not found**
 

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-import matlab_lapack
+from dem_crack_mesher.surface import matlab_lapack
 
 
 def test_c99_fma_preserves_rounding_needed_on_python_before_313():

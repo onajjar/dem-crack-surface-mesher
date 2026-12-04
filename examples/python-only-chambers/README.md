@@ -8,10 +8,10 @@ Cast3M executable, or launch Gmsh.
 From the repository root:
 
 ```powershell
-python.exe .\castem_pipeline_gui_scientific.py --headless `
+python.exe .\dem_crack_mesher.py --headless `
   .\examples\python-only-chambers\run.ini --validate-only
 
-python.exe .\castem_pipeline_gui_scientific.py --headless `
+python.exe .\dem_crack_mesher.py --headless `
   .\examples\python-only-chambers\run.ini
 ```
 

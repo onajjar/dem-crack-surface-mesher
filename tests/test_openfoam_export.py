@@ -9,11 +9,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import castem_pipeline_gui_t13 as baseline
-import castem_pipeline_headless as headless
-import openfoam_export as of
-from chamber_geometry import ChamberParameters
-from python_volume_mesher import build_python_volume_mesh, write_python_mesh_outputs
+from dem_crack_mesher.app import castem_pipeline_headless as headless
+from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
+from dem_crack_mesher.flow import openfoam_export as of
+from dem_crack_mesher.mesh.chamber_geometry import ChamberParameters
+from dem_crack_mesher.mesh.python_volume_mesher import (
+    build_python_volume_mesh,
+    write_python_mesh_outputs,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_BDF = ROOT / "examples" / "output" / "combined_ti60_crpa1_smfa5_numsp50_opmin1.bdf"
@@ -494,7 +497,7 @@ def test_check_mesh_accepts_exported_case(tmp_path) -> None:
 def test_workbench_card_builds_validated_settings() -> None:
     from types import SimpleNamespace
 
-    from castem_pipeline_gui_scientific import (
+    from dem_crack_mesher.app.castem_pipeline_gui_scientific import (
         OPENFOAM_SOLVER_LABELS,
         OPENFOAM_VERSION_LABELS,
         ScientificApp,

@@ -13,7 +13,7 @@ import numpy as np
 from .model import AnalysisResult, CharacterizationConfig
 
 EQUATIONS_REPORT = (
-    Path(__file__).resolve().parents[1]
+    Path(__file__).resolve().parents[2]
     / "docs"
     / "CHARACTERIZATION_PHYSICAL_EQUATIONS.md"
 )

@@ -30,7 +30,7 @@ For this quartet, `zfit_zmax - zfit_zmin` is positive at every grid point and ra
 Start from the repository root:
 
 ```powershell
-python castem_pipeline_gui_t13.py
+python dem_crack_mesher.py baseline-gui
 ```
 
 Use these selections:
@@ -83,7 +83,7 @@ python scripts\run_multiple_holes_example.py --clean
 
 ## Run the accelerated multiple-hole path
 
-The scientific bulk-hole implementation preserves the historical T13 interface, creates all inflated radial rings in Python, writes three complete `CQUAD4` BDF surfaces, and removes the expensive Cast3M `REGL`/`INT_COMP`/`DISPLACE` hole pass from the active generated block. The authoritative Cast3M mesh source also contains the native optional-chamber branch. Use `castem_pipeline_gui_scientific.py` for interactive work; the script below is its non-interactive documented reproduction.
+The scientific bulk-hole implementation preserves the historical T13 interface, creates all inflated radial rings in Python, writes three complete `CQUAD4` BDF surfaces, and removes the expensive Cast3M `REGL`/`INT_COMP`/`DISPLACE` hole pass from the active generated block. The authoritative Cast3M mesh source also contains the native optional-chamber branch. Use the Workbench (`python dem_crack_mesher.py`) for interactive work; the script below is its non-interactive documented reproduction.
 
 ```powershell
 python scripts\run_python_holes_example.py --clean
@@ -98,9 +98,9 @@ The [shape gallery](shaped-holes/README.md) provides runnable circle, rectangle,
 The [`surfaces`](surfaces/README.md) directory contains complete configurations for a self-affine surface entered as `H = 0.8`, the equivalent `D = 2.2`, and constant planes with a lower wall at `z = 0`. Each configuration generates the canonical four matrices and continues through the same hole and Cast3M workflow:
 
 ```powershell
-python castem_pipeline_gui_scientific.py --headless examples\surfaces\fractal-hurst.ini
-python castem_pipeline_gui_scientific.py --headless examples\surfaces\fractal-advanced.ini
-python castem_pipeline_gui_scientific.py --headless examples\surfaces\constant-planes.ini
+python dem_crack_mesher.py --headless examples\surfaces\fractal-hurst.ini
+python dem_crack_mesher.py --headless examples\surfaces\fractal-advanced.ini
+python dem_crack_mesher.py --headless examples\surfaces\constant-planes.ini
 ```
 
 ## Run advanced characterization examples
@@ -130,8 +130,8 @@ the output map and the synthetic-only input definitions.
 [`scientific-run.ini`](scientific-run.ini) contains the complete documented two-hole configuration, including mesh, export, merge, Gmsh, and FISS options. Validate or execute it from the repository root:
 
 ```powershell
-python castem_pipeline_gui_scientific.py --headless examples\scientific-run.ini --validate-only
-python castem_pipeline_gui_scientific.py --headless examples\scientific-run.ini
+python dem_crack_mesher.py --headless examples\scientific-run.ini --validate-only
+python dem_crack_mesher.py --headless examples\scientific-run.ini
 ```
 
 Relative paths are interpreted from the INI file. Edit `operation = mesh` to `fiss` or `both` when the optional FISS calculation is required.
@@ -142,8 +142,8 @@ The same chamber preset available in the Scientific Workbench has a portable
 headless configuration:
 
 ```powershell
-python castem_pipeline_gui_scientific.py --headless examples\chambers\run.ini --validate-only
-python castem_pipeline_gui_scientific.py --headless examples\chambers\run.ini
+python dem_crack_mesher.py --headless examples\chambers\run.ini --validate-only
+python dem_crack_mesher.py --headless examples\chambers\run.ini
 ```
 
 It derives the validated no-displacement chamber run from the same single
@@ -157,9 +157,9 @@ The equivalent Python-only case requires no DGIBI path, Cast3M executable, or
 Gmsh executable:
 
 ```powershell
-python.exe .\castem_pipeline_gui_scientific.py --headless `
+python.exe .\dem_crack_mesher.py --headless `
   .\examples\python-only-chambers\run.ini --validate-only
-python.exe .\castem_pipeline_gui_scientific.py --headless `
+python.exe .\dem_crack_mesher.py --headless `
   .\examples\python-only-chambers\run.ini
 ```
 
@@ -176,6 +176,6 @@ the configured working directory. Choose the Python fit or existing CSVs per
 run:
 
 ```powershell
-python castem_pipeline_gui_scientific.py --headless examples\deap\1_simple\run.ini --surface-mode deap --validate-only
-python castem_pipeline_gui_scientific.py --headless examples\deap\1_simple\run.ini --surface-mode csv --validate-only
+python dem_crack_mesher.py --headless examples\deap\1_simple\run.ini --surface-mode deap --validate-only
+python dem_crack_mesher.py --headless examples\deap\1_simple\run.ini --surface-mode csv --validate-only
 ```

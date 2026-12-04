@@ -13,41 +13,38 @@ from configparser import ConfigParser, SectionProxy
 from dataclasses import dataclass
 from pathlib import Path
 
-import castem_pipeline_gui_t13 as baseline
-from bdf_compat import merge_bdfs_compatible
-from castem_pipeline_gui_python_holes import (
+from dem_crack_mesher.app.castem_pipeline_gui_python_holes import (
     archive_existing_mesh_outputs,
     existing_mesh_outputs,
     missing_mesh_outputs,
 )
-from chamber_geometry import (
-    ChamberParameters,
-    patch_chamber_program,
-)
-from crack_characterization import (
+from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
+from dem_crack_mesher.characterization import (
     CharacterizationConfig,
     SyntheticConfig,
     characterize_surface,
 )
-from dataset_naming import DatasetNaming, parse_csv_set_metadata
-from lcl_castem import find_castem
-from lcl_flow import LCLSettings, run_lcl
-from lcl_flow import result_summary as lcl_result_summary
-from lcl_flow import settings_from_mapping as lcl_settings_from_mapping
-from mesh_frame import SUPPORTED_OUTPUT_FRAMES, apply_output_frame, resolve_output_orientation
-from openfoam_export import (
+from dem_crack_mesher.flow.lcl_castem import find_castem
+from dem_crack_mesher.flow.lcl_flow import LCLSettings, run_lcl
+from dem_crack_mesher.flow.lcl_flow import result_summary as lcl_result_summary
+from dem_crack_mesher.flow.lcl_flow import settings_from_mapping as lcl_settings_from_mapping
+from dem_crack_mesher.flow.openfoam_export import (
     OpenFOAMSettings,
     export_summary,
     export_workdir,
     settings_from_mapping,
 )
-from platform_runtime import (
-    castem_command,
-    describe_castem_launcher,
-    launch_gmsh,
-    resolve_castem_exe,
+from dem_crack_mesher.mesh.bdf_compat import merge_bdfs_compatible
+from dem_crack_mesher.mesh.chamber_geometry import (
+    ChamberParameters,
+    patch_chamber_program,
 )
-from python_hole_interpolation import (
+from dem_crack_mesher.mesh.mesh_frame import (
+    SUPPORTED_OUTPUT_FRAMES,
+    apply_output_frame,
+    resolve_output_orientation,
+)
+from dem_crack_mesher.mesh.python_hole_interpolation import (
     HoleGeometry,
     build_python_holes_dgibi,
     detect_hole_rings,
@@ -55,14 +52,24 @@ from python_hole_interpolation import (
     normalize_hole_geometry,
     parse_hole_spec,
 )
-from python_volume_mesher import validate_volume_aperture, write_python_mesh_outputs
-from stl_export import (
+from dem_crack_mesher.mesh.python_volume_mesher import (
+    validate_volume_aperture,
+    write_python_mesh_outputs,
+)
+from dem_crack_mesher.mesh.stl_export import (
     active_native_stl_sort_lines,
     comment_native_stl_export,
     export_boundary_bdfs_to_stl,
     export_report,
 )
-from surface_generation import (
+from dem_crack_mesher.runtime.platform_runtime import (
+    castem_command,
+    describe_castem_launcher,
+    launch_gmsh,
+    resolve_castem_exe,
+)
+from dem_crack_mesher.surface.dataset_naming import DatasetNaming, parse_csv_set_metadata
+from dem_crack_mesher.surface.surface_generation import (
     SUPPORTED_SURFACE_MODES,
     SurfaceGrid,
     SurfaceSource,
@@ -1068,7 +1075,7 @@ def _run_openfoam_option(mesh: SectionProxy) -> bool:
 def _run_openfoam_case(case: Path) -> dict[str, object]:
     """Run the exported case's Allrun (WSL on Windows) and summarize it."""
 
-    import openfoam_runner
+    from dem_crack_mesher.flow import openfoam_runner
 
     try:
         return openfoam_runner.run_case(case, log=lambda message: print(message, end="")).to_json()

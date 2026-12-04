@@ -7,7 +7,7 @@ GUI remains unchanged. Ordinary and chamber meshing both use the one maintained
 `opti_chamb` branch and all chamber geometry when a Cast3M backend is selected.
 The source-free backend reuses the same conformal hole-fill functions but
 constructs the volume and chambers independently in
-`python_volume_mesher.py`.
+`dem_crack_mesher/mesh/python_volume_mesher.py`.
 
 ## Why this path exists
 
@@ -86,7 +86,7 @@ The resulting cells become smaller toward the hole. This is the intended near-ho
 Use the scientific launcher for interactive work:
 
 ```powershell
-python castem_pipeline_gui_scientific.py
+python dem_crack_mesher.py
 ```
 
 Select **Bulk Python hole mesh — fast + inflated** in the mesh mode control. For the documented two-hole case, the non-interactive equivalent is:
@@ -98,7 +98,7 @@ python scripts\run_python_holes_example.py --clean
 For all supported shapes together:
 
 ```powershell
-python castem_pipeline_gui_scientific.py --headless examples\shaped-holes\all-shapes.ini
+python dem_crack_mesher.py --headless examples\shaped-holes\all-shapes.ini
 python scripts\verify_shape_interfaces.py
 ```
 

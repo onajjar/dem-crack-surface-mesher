@@ -6,8 +6,8 @@ Thank you for helping make this scientific workflow more reliable and reproducib
 
 The `v0.1.0-baseline` release is a preservation point. Changes targeting that baseline must not alter the computational behavior or bytes of:
 
-- `castem_pipeline_gui_t13.py`
-- `bpm_cfx.ico`
+- `dem_crack_mesher/baseline/castem_pipeline_gui_t13.py`
+- `dem_crack_mesher/baseline/bpm_cfx.ico`
 - any file in `source_codes/`
 
 Run `python scripts/verify_baseline.py` before submitting a change. Behavioral refactors, numerical changes, bug fixes, or file renames should be proposed separately and must include an explanation of the scientific impact and validation evidence.

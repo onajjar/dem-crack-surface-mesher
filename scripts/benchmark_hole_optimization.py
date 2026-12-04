@@ -19,11 +19,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import castem_pipeline_gui_t13 as baseline  # noqa: E402
-from platform_runtime import castem_command, resolve_castem_exe  # noqa: E402
-from python_hole_interpolation import (  # noqa: E402
+from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline  # noqa: E402
+from dem_crack_mesher.mesh.python_hole_interpolation import (  # noqa: E402
     build_python_holes_dgibi,
     generated_program_uses_python_holes,
+)
+from dem_crack_mesher.runtime.platform_runtime import (  # noqa: E402
+    castem_command,
+    resolve_castem_exe,
 )
 
 INPUTS = {

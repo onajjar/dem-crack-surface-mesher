@@ -6,14 +6,14 @@ from pathlib import Path
 
 import numpy as np
 
-from castem_pipeline_gui_scientific import ScientificApp
-from castem_pipeline_headless import (
+from dem_crack_mesher.app.castem_pipeline_gui_scientific import ScientificApp
+from dem_crack_mesher.app.castem_pipeline_headless import (
     _materialize_surface_inputs,
     load_setup,
     validate_setup,
 )
-from deap_crack_surface import quadratic_loess_surface
-from surface_generation import build_surface_grid
+from dem_crack_mesher.surface.deap_crack_surface import quadratic_loess_surface
+from dem_crack_mesher.surface.surface_generation import build_surface_grid
 
 ROOT = Path(__file__).resolve().parents[1]
 SIMPLE_CONFIG = ROOT / "examples" / "deap" / "1_simple" / "run.ini"

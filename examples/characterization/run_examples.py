@@ -13,13 +13,16 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from crack_characterization import (  # noqa: E402
+from dem_crack_mesher.characterization import (  # noqa: E402
     CharacterizationConfig,
     SyntheticConfig,
     characterize_surface,
     generate_synthetic_surface,
 )
-from surface_generation import SurfaceGrid, write_surface_grid  # noqa: E402
+from dem_crack_mesher.surface.surface_generation import (  # noqa: E402
+    SurfaceGrid,
+    write_surface_grid,
+)
 
 EXAMPLES = Path(__file__).resolve().parent
 

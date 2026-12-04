@@ -51,12 +51,12 @@ extrusions. Dimensions use the same unit as the input CSV coordinates.
 The preferred single-launcher headless reproduction is:
 
 ```powershell
-python.exe .\castem_pipeline_gui_scientific.py --headless .\examples\chambers\run.ini --validate-only
-python.exe .\castem_pipeline_gui_scientific.py --headless .\examples\chambers\run.ini
+python.exe .\dem_crack_mesher.py --headless .\examples\chambers\run.ini --validate-only
+python.exe .\dem_crack_mesher.py --headless .\examples\chambers\run.ini
 ```
 
 For the interactive path, run
-`python.exe .\castem_pipeline_gui_scientific.py`, click **Chamber example**,
+`python.exe .\dem_crack_mesher.py`, click **Chamber example**,
 review the embedded chamber controls, and run the converter.
 
 The headless launcher is the reproducible non-interactive route. It reads the

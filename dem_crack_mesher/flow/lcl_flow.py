@@ -1162,7 +1162,7 @@ class _PotentialSolver:
             potential, injection = _solve_dirichlet(matrix, topology, inlet_value, outlet_value)
             return matrix, potential, injection
 
-        from lcl_castem import solve_unit_problem
+        from dem_crack_mesher.flow.lcl_castem import solve_unit_problem
 
         assert self.castem_directory is not None
         solution = solve_unit_problem(
@@ -2124,7 +2124,7 @@ def write_results(
         )
 
     if settings.write_figures:
-        from lcl_postprocess import save_standard_figures
+        from dem_crack_mesher.flow.lcl_postprocess import save_standard_figures
 
         for key, path in save_standard_figures(result, directory, dpi=settings.figure_dpi).items():
             files[f"figure_{key}"] = str(path)
@@ -2321,7 +2321,7 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError(f"--set expects KEY=VALUE, got {item!r}.")
             values[key.strip()] = value.strip()
         settings = settings_from_mapping(values)
-        from python_hole_interpolation import load_surface_csvs
+        from dem_crack_mesher.mesh.python_hole_interpolation import load_surface_csvs
 
         x, y, zmin, zmax = load_surface_csvs(args.x_csv, args.y_csv, args.zmin_csv, args.zmax_csv)
         surface = type("Surface", (), {"x": x, "y": y, "zmin": zmin, "zmax": zmax})()

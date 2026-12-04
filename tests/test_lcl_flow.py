@@ -9,9 +9,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import castem_pipeline_headless as headless
-import lcl_flow as lcl
-from lcl_flow import LCLSettings, solve_lcl
+from dem_crack_mesher.app import castem_pipeline_headless as headless
+from dem_crack_mesher.flow import lcl_flow as lcl
+from dem_crack_mesher.flow.lcl_flow import LCLSettings, solve_lcl
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUT = ROOT / "examples" / "input"
@@ -47,7 +47,7 @@ def rough(nx=31, ny=27, seed=7, contact=False):
 
 
 def example_surface():
-    from python_hole_interpolation import load_surface_csvs
+    from dem_crack_mesher.mesh.python_hole_interpolation import load_surface_csvs
 
     names = ("xrange", "yrange", "zfit_zmin", "zfit_zmax")
     return load_surface_csvs(*[INPUT / f"{name}_{STEM}.csv" for name in names])

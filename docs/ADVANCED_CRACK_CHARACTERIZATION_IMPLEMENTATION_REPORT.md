@@ -9,11 +9,11 @@ materialization, and Cast3M meshing.
 ```text
 SurfaceSource
   -> SurfaceGrid
-  -> optional crack_characterization package
+  -> optional dem_crack_mesher.characterization package
   -> unchanged write_surface_grid / Cast3M path
 ```
 
-Scientific calculations live in `crack_characterization/`; the GUI only
+Scientific calculations live in `dem_crack_mesher/characterization/`; the GUI only
 collects settings and launches a background worker. The headless runner accepts
 `characterize` and `characterize_and_mesh` operations and an optional
 `[characterization]` section. Existing files with no section retain direct
@@ -22,7 +22,7 @@ meshing behavior.
 The interactive workflow has one launcher and one application window:
 
 ```powershell
-python.exe .\castem_pipeline_gui_scientific.py
+python.exe .\dem_crack_mesher.py
 ```
 
 No second Python program, MATLAB process, or characterization window is
@@ -50,8 +50,8 @@ mesh viewing.
 
 Created:
 
-- `characterization_gui.py`;
-- the 12 modules in `crack_characterization/`;
+- `dem_crack_mesher/app/characterization_gui.py`;
+- the 12 modules in `dem_crack_mesher/characterization/`;
 - `docs/crack_characterization.md`,
   `docs/synthetic_crack_generation.md`, and this report;
 - `docs/assets/advanced-crack-characterization.png`;

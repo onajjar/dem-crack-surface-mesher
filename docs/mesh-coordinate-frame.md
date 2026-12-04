@@ -63,20 +63,20 @@ Mesh coordinates**.
 
 ## Reading DEAP-frame files
 
-`openfoam_export.py` reads the frame comment and converts tagged BDFs back to
+`dem_crack_mesher/flow/openfoam_export.py` reads the frame comment and converts tagged BDFs back to
 the fitted frame internally, so a DEAP-frame run directory or merged BDF can be
 exported again:
 
 ```bash
-python3 openfoam_export.py combined_mesh.bdf                    # keeps the frame of the file
-python3 openfoam_export.py combined_mesh.bdf --output-frame fitted
-python3 openfoam_export.py combined_mesh.bdf --output-frame ZX  # an untagged fitted file -> DEAP ZX
+python3 dem_crack_mesher.py openfoam-export combined_mesh.bdf                    # keeps the frame of the file
+python3 dem_crack_mesher.py openfoam-export combined_mesh.bdf --output-frame fitted
+python3 dem_crack_mesher.py openfoam-export combined_mesh.bdf --output-frame ZX  # an untagged fitted file -> DEAP ZX
 ```
 
 To convert existing files, use the module directly:
 
 ```python
-from mesh_frame import rewrite_bdf, apply_output_frame
+from dem_crack_mesher.mesh.mesh_frame import rewrite_bdf, apply_output_frame
 rewrite_bdf("combined_ti50_....bdf", "ZX")   # one BDF, in place
 rewrite_bdf("combined_ti50_....bdf", None)   # back to the fitted frame
 apply_output_frame("run_directory", "ZX")    # all BDF/STL/MED outputs of a run

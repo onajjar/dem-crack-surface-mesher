@@ -4,6 +4,31 @@ All notable repository-level changes are documented here. This project follows t
 
 ## [Unreleased]
 
+### Changed
+
+- One entry point and a package by topic. The repository folder now holds one
+  Python file, `dem_crack_mesher.py`: without arguments it opens the
+  Scientific Workbench, `--headless CONFIG` runs an INI file as before, and
+  `--help` lists the other commands (`headless`, `lcl-results`, `lcl-flow`,
+  `lcl-castem-deck`, `openfoam-export`, `openfoam-run`, `deap-fit`,
+  `baseline-gui`). The modules moved to `dem_crack_mesher/`, changed only in
+  their imports, the paths that depend on their location (the Workbench's
+  repository folder and icon, the characterization equations report) and the
+  commands quoted in usage texts: `app/` (`castem_pipeline_gui_scientific`,
+  `castem_pipeline_headless`, `castem_pipeline_gui_python_holes`,
+  `characterization_gui`, `lcl_gui`), `surface/` (`deap_crack_surface`,
+  `matlab_floating_point`, `matlab_lapack`, `surface_generation`,
+  `dataset_naming`), `mesh/` (`python_volume_mesher`,
+  `python_hole_interpolation`, `chamber_geometry`, `mesh_frame`, `stl_export`,
+  `bdf_compat`), `flow/` (`lcl_flow`, `lcl_postprocess`, `lcl_castem`,
+  `openfoam_export`, `openfoam_runner`), `runtime/` (`platform_runtime`),
+  `characterization/` (was `crack_characterization/`) and `baseline/`
+  (`castem_pipeline_gui_t13.py`, `bpm_cfx.ico`). The protected baseline files
+  and the three fitting-provenance files keep their bytes and hashes; only
+  their paths changed in `BASELINE_SHA256SUMS` and `.gitattributes`. Old
+  commands such as `python castem_pipeline_gui_scientific.py` become
+  `python dem_crack_mesher.py`; the Docker entry point changed accordingly.
+
 ### Added
 
 - Windows runs through WSL 2 (`docs/windows-wsl.md`). Exported OpenFOAM cases

@@ -14,8 +14,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import lcl_gui as gui
-from lcl_flow import LCLSettings
+from dem_crack_mesher.app import lcl_gui as gui
+from dem_crack_mesher.flow.lcl_flow import LCLSettings
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUT = ROOT / "examples" / "input"
@@ -479,7 +479,7 @@ def pending_jobs(owner):
 
 
 def surface_source():
-    from surface_generation import SurfaceSource
+    from dem_crack_mesher.surface.surface_generation import SurfaceSource
 
     names = ("xrange", "yrange", "zfit_zmin", "zfit_zmax")
     files = [INPUT / f"{name}_{STEM}.csv" for name in names]
@@ -612,7 +612,7 @@ def test_panel_and_results_window_without_a_display(fake_gui, tmp_path):
     assert not dialogs.errors and window.directory == panel.last_directory
 
     # a calculation that finishes while a save dialog is open must not change what is saved
-    from lcl_flow import solve_lcl as solve
+    from dem_crack_mesher.flow.lcl_flow import solve_lcl as solve
 
     grid_x, grid_y = np.linspace(0.0, 1.0, 5), np.linspace(0.0, 1.0, 5)
     lower, upper = np.zeros((5, 5)), np.full((5, 5), 1.0e-4)
@@ -756,7 +756,7 @@ def test_real_tk_panel_when_a_display_exists(tmp_path):
 def test_workbench_embeds_the_panel(fake_gui, tmp_path, monkeypatch):
     """The 'LCL flow' tab is wired to the Workbench surface, folder, version and log."""
 
-    import castem_pipeline_gui_scientific as workbench
+    from dem_crack_mesher.app import castem_pipeline_gui_scientific as workbench
 
     module, dialogs = fake_gui
     monkeypatch.setattr(workbench, "LCLPanel", module.LCLPanel)
@@ -802,7 +802,7 @@ def test_standalone_results_window(fake_gui, tmp_path):
     surface = types.SimpleNamespace(
         x=grid_x, y=grid_y, zmin=np.zeros((5, 5)), zmax=np.full((5, 5), 1.0e-4)
     )
-    from lcl_flow import run_lcl
+    from dem_crack_mesher.flow.lcl_flow import run_lcl
 
     run_lcl(surface, LCLSettings(write_figures=False, write_csv=False), tmp_path)
     assert module.main([str(tmp_path / "lcl_results")]) == 0

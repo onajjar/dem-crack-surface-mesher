@@ -32,5 +32,5 @@ RUN python -c "import tkinter; print(tkinter.TkVersion)" \
 
 USER 1000:1000
 
-ENTRYPOINT ["python", "castem_pipeline_gui_scientific.py"]
+ENTRYPOINT ["python", "dem_crack_mesher.py"]
 CMD ["--help"]

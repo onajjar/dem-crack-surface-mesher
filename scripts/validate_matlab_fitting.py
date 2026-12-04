@@ -16,12 +16,12 @@ from scipy.io import loadmat
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from deap_crack_surface import (  # noqa: E402
+from dem_crack_mesher.surface.deap_crack_surface import (  # noqa: E402
     SurfaceConfig,
     quadratic_loess_surface,
     reconstruct_surface,
 )
-from matlab_lapack import backend_info  # noqa: E402
+from dem_crack_mesher.surface.matlab_lapack import backend_info  # noqa: E402
 
 FIXTURES = ROOT / "tests/data/matlab_r2025b"
 TOLERANCE = 1e-12
@@ -138,7 +138,7 @@ def validate(groups: list[str], arrays_dir: Path | None = None) -> dict:
             "runtime": {"platform": platform.platform(), "machine": platform.machine(),
                         "python": platform.python_version(), "numpy": np.__version__,
                         "scipy": scipy.__version__},
-            "source_sha256": {p: hashlib.sha256((ROOT/p).read_bytes()).hexdigest()
+            "source_sha256": {p: hashlib.sha256((ROOT/"dem_crack_mesher"/"surface"/p).read_bytes()).hexdigest()
                               for p in sources},
             "fixture_provenance_sha256": hashlib.sha256(
                 (FIXTURES / "provenance.json").read_bytes()).hexdigest()}

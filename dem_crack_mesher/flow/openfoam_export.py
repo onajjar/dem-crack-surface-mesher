@@ -46,7 +46,7 @@ from typing import Callable, Iterable, Mapping, Sequence
 
 import numpy as np
 
-from mesh_frame import (
+from dem_crack_mesher.mesh.mesh_frame import (
     deap_to_fitted,
     describe,
     fitted_to_deap,

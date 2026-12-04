@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 from scipy.interpolate import griddata
 
-from surface_generation import SurfaceGrid
+from dem_crack_mesher.surface.surface_generation import SurfaceGrid
 
 from .model import CharacterizationConfig, PreparedSurface
 

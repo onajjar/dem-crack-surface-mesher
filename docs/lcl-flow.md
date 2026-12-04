@@ -9,16 +9,16 @@ pressure, temperature and velocity fields, and draws them in the tool.
 
 It runs from the **LCL flow** tab of the Scientific Workbench, from the headless
 runner (`operation = lcl` or `[lcl] enabled = true`) and from the command line
-(`lcl_flow.py`). The built-in solver needs only NumPy, SciPy, h5py and
+(`dem_crack_mesher/flow/lcl_flow.py`). The built-in solver needs only NumPy, SciPy, h5py and
 Matplotlib, which the tool already requires. When Cast3M is installed, the same
 finite-element problem can be solved by Cast3M instead.
 
 | File | Role |
 |---|---|
-| `lcl_flow.py` | settings, geometry, permeability tensor, solver, result files, command line |
-| `lcl_postprocess.py` | field maps, 3D view, profiles, flow curve, text digest |
-| `lcl_gui.py` | the **LCL flow** tab and the post-processing window |
-| `lcl_castem.py` | optional Cast3M backend (GIBIANE deck, launch, result parsing) |
+| `dem_crack_mesher/flow/lcl_flow.py` | settings, geometry, permeability tensor, solver, result files, command line |
+| `dem_crack_mesher/flow/lcl_postprocess.py` | field maps, 3D view, profiles, flow curve, text digest |
+| `dem_crack_mesher/app/lcl_gui.py` | the **LCL flow** tab and the post-processing window |
+| `dem_crack_mesher/flow/lcl_castem.py` | optional Cast3M backend (GIBIANE deck, launch, result parsing) |
 
 ## Model
 
@@ -165,7 +165,7 @@ The option is offered when the launcher of `castem_version` is found
 overrides the search). Without Cast3M the built-in solver is used and nothing
 else changes. `castem_template` replaces the deck by a GIBIANE file holding the
 `@@NXC@@`, `@@NYC@@`, `@@FDIR@@`, `@@FSGN@@` and `@@FIELD@@` placeholders
-(`python3 lcl_castem.py my_deck.dgibi` writes the built-in deck as a starting
+(`python3 dem_crack_mesher.py lcl-castem-deck my_deck.dgibi` writes the built-in deck as a starting
 point). A custom deck must solve the same problem, with potential 1 on the
 inlet and 0 on the outlet; the tool stops if its solution does not satisfy the
 assembled equations.
@@ -195,7 +195,7 @@ calculation stops with the application.
 **Check surface** reads the surface and reports the grid and the contact
 fraction before a run. **Save settings** and **Load settings** write and read
 the `[lcl]` section of an INI file; a headless run file can be loaded directly.
-`python lcl_gui.py <result folder>` opens the post-processing window alone.
+`python dem_crack_mesher.py lcl-results <result folder>` opens the post-processing window alone.
 
 ### Headless INI
 
@@ -224,13 +224,13 @@ if the stage fails.
 ### Command line
 
 ```bash
-python3 lcl_flow.py x.csv y.csv zmin.csv zmax.csv --workdir run \
+python3 dem_crack_mesher.py lcl-flow x.csv y.csv zmin.csv zmax.csv --workdir run \
     --set plane=projected --set "eta=min(1,(e_um/100)**1.2)" \
     --set inlet_pressure=111325:201325:30000 --convergence 1,2,4
-python3 lcl_flow.py x.csv y.csv zmin.csv zmax.csv --ini examples/lcl/run.ini
+python3 dem_crack_mesher.py lcl-flow x.csv y.csv zmin.csv zmax.csv --ini examples/lcl/run.ini
 ```
 
-On Windows, call `python.exe .\lcl_flow.py` with the same arguments.
+On Windows, call `python.exe .\dem_crack_mesher.py lcl-flow` with the same arguments.
 
 ## Options
 

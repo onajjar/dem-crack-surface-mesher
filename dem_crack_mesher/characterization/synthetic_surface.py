@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from surface_generation import SurfaceGrid, validate_surface_grid
+from dem_crack_mesher.surface.surface_generation import SurfaceGrid, validate_surface_grid
 
 from .model import SyntheticConfig
 

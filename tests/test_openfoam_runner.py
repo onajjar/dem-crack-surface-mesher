@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 from test_openfoam_export import _python_mesh
 
-import openfoam_export as of
-import openfoam_runner as runner
+from dem_crack_mesher.flow import openfoam_export as of
+from dem_crack_mesher.flow import openfoam_runner as runner
 
 
 @pytest.mark.parametrize(

@@ -6,7 +6,7 @@ from types import ModuleType
 
 import pytest
 
-import platform_runtime
+from dem_crack_mesher.runtime import platform_runtime
 
 
 def _executable(path: Path, text: str = "#!/bin/sh\nexit 0\n") -> Path:

@@ -1,7 +1,7 @@
 from pathlib import Path
 from unittest.mock import patch
 
-from castem_pipeline_gui_scientific import (
+from dem_crack_mesher.app.castem_pipeline_gui_scientific import (
     ARTICLE_URL,
     DEFAULT_SOLVER_MODE,
     ScientificApp,
@@ -190,7 +190,7 @@ def test_deap_toolbar_example_loads_bundled_raw_hdf5_case() -> None:
 
 
 def test_article_footer_opens_publisher_doi() -> None:
-    with patch("castem_pipeline_gui_scientific.webbrowser.open_new_tab") as open_tab:
+    with patch("dem_crack_mesher.app.castem_pipeline_gui_scientific.webbrowser.open_new_tab") as open_tab:
         ScientificApp._open_article()
 
     open_tab.assert_called_once_with(ARTICLE_URL)

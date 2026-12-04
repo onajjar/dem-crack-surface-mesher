@@ -22,8 +22,8 @@ Use one of two modes for each run:
 The headless override is explicit:
 
 ```powershell
-python castem_pipeline_headless.py CASE\run.ini --surface-mode deap
-python castem_pipeline_headless.py CASE\run.ini --surface-mode csv
+python dem_crack_mesher.py headless CASE\run.ini --surface-mode deap
+python dem_crack_mesher.py headless CASE\run.ini --surface-mode csv
 ```
 
 `fit` and `python_fit` are aliases for `deap`. The `[surface] mode` value is used
@@ -65,8 +65,8 @@ behavior needed by the four applications:
 - the legacy convex-hull duplication/order convention; and
 - the legacy grid extension and nonnegative-opening rules.
 
-The implementation is in `deap_crack_surface.py`; integration into the common
-CSV/synthetic surface abstraction is in `surface_generation.py`.
+The implementation is in `dem_crack_mesher/surface/deap_crack_surface.py`; integration into the common
+CSV/synthetic surface abstraction is in `dem_crack_mesher/surface/surface_generation.py`.
 
 ## Verification
 
@@ -77,7 +77,7 @@ R2025b oracle matrix. Use `--groups arbitrary contact` when the large DEAP LFS
 inputs are not present. This validator fails on numerical or contact-mask
 disagreement and records the operating system, backend and source hashes.
 
-The port controls the six-column pivoted-QR arithmetic in `matlab_lapack.py`.
+The port controls the six-column pivoted-QR arithmetic in `dem_crack_mesher/surface/matlab_lapack.py`.
 Standard SciPy distributions select different BLAS/LAPACK implementations; the
 audit also found different oneMKL results on Intel and AMD processors. These
 rounding differences become significant in nearly singular local fits and can

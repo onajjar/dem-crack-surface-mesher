@@ -4,9 +4,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import deap_crack_surface as deap
-from castem_pipeline_headless import load_setup, validate_setup
-from surface_generation import SurfaceGrid, build_surface_grid
+from dem_crack_mesher.app.castem_pipeline_headless import load_setup, validate_setup
+from dem_crack_mesher.surface import deap_crack_surface as deap
+from dem_crack_mesher.surface.surface_generation import SurfaceGrid, build_surface_grid
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -11,7 +11,7 @@ characterization pipeline. It records:
 - the assumptions required for interpretation; and
 - the distinction between geometrical descriptors and hydraulic proxies.
 
-The equations correspond to the implementation in `crack_characterization/`
+The equations correspond to the implementation in `dem_crack_mesher/characterization/`
 as of 24 July 2026. They apply to the same structured crack surface passed to
 the Cast3M meshing workflow. No coordinate or opening is rescaled during
 characterization.
@@ -1516,16 +1516,16 @@ The outputs should be interpreted in this order:
 
 | Subject | Python implementation |
 |---|---|
-| validation and wall ordering | `crack_characterization/validation.py` |
-| aperture definitions | `crack_characterization/aperture.py` |
-| nodal areas, gradients, normals, orientation, connectivity | `crack_characterization/geometry.py` |
-| descriptive and cubic statistics | `crack_characterization/statistics.py` |
-| path-equivalent aperture and tortuosity | `crack_characterization/flow_metrics.py` |
-| roughness, autocorrelation, and Hurst estimators | `crack_characterization/roughness.py` |
-| additive wavelet decomposition and export | `crack_characterization/wavelet.py` |
-| additional metrics and orchestration | `crack_characterization/pipeline.py` |
-| synthetic spectral model | `crack_characterization/synthetic_surface.py` |
-| CSV/JSON/Markdown exports | `crack_characterization/export.py` |
+| validation and wall ordering | `dem_crack_mesher/characterization/validation.py` |
+| aperture definitions | `dem_crack_mesher/characterization/aperture.py` |
+| nodal areas, gradients, normals, orientation, connectivity | `dem_crack_mesher/characterization/geometry.py` |
+| descriptive and cubic statistics | `dem_crack_mesher/characterization/statistics.py` |
+| path-equivalent aperture and tortuosity | `dem_crack_mesher/characterization/flow_metrics.py` |
+| roughness, autocorrelation, and Hurst estimators | `dem_crack_mesher/characterization/roughness.py` |
+| additive wavelet decomposition and export | `dem_crack_mesher/characterization/wavelet.py` |
+| additional metrics and orchestration | `dem_crack_mesher/characterization/pipeline.py` |
+| synthetic spectral model | `dem_crack_mesher/characterization/synthetic_surface.py` |
+| CSV/JSON/Markdown exports | `dem_crack_mesher/characterization/export.py` |
 
 The analytical planar and varying-aperture regression reference is documented
 in `docs/validation/matlab-characterization-reference.json`. It validates
