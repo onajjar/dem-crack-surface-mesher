@@ -30,7 +30,9 @@ Override only the surface decision for an individual run with
 `--surface-mode deap` (fit raw HDF5 in Python) or `--surface-mode csv` (use the
 four existing files). `fit` and `python_fit` are aliases for `deap`.
 
-The process streams Cast3M output to the terminal, writes `castem-console.log`, and records `headless-run-report.json` in the configured working directory. A nonzero process or incomplete expected mesh manifest returns a nonzero command exit status.
+The process streams Cast3M output to the terminal, writes `castem-console.log`, and records `headless-run-report.json` in the configured working directory. A nonzero process or incomplete expected mesh manifest returns a nonzero command exit status. The combined BDF omits only line/point-collapsed `CQUAD4` records at an exactly closed crack front; separate Cast3M outputs and all non-zero geometry remain unchanged.
+
+On Linux, `./scripts/run_linux.sh --headless CONFIG` runs the same command with the `.venv` made by `scripts/setup_linux.sh`.
 
 ## Surface sources
 

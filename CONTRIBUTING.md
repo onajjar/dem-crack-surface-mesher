@@ -37,7 +37,8 @@ Do not invent numerical results, meshes, screenshots, or performance claims. Whe
 ## Code and documentation
 
 - Support Python 3.10 or newer unless a compatibility change is discussed first.
-- Prefer small, reviewable changes and preserve the current Windows/Cast3M behavior until a replacement is independently validated.
+- Prefer small, reviewable changes and preserve the current Cast3M behavior until a replacement is independently validated.
+- Keep Windows and Linux equivalent: one code line serves both, and platform-specific launch code needs tests on both.
 - Keep user-facing instructions free of credentials and machine-specific absolute paths.
 - Document external requirements such as Cast3M and Gmsh; do not silently download them from application code.
 - Use clear English for new public documentation. Existing baseline comments and identifiers are preserved as-is.

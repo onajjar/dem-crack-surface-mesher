@@ -7,7 +7,7 @@ written to the four Cast3M CSV matrices. A grid contains global `x` and `y`
 coordinates and point-aligned lower (`zmin`) and upper (`zmax`) wall heights.
 The complete equation-by-equation definition, units, discrete estimators, and
 output map are provided in the
-[physical equations report](CHARACTERIZATION_PHYSICAL_EQUATIONS.md).
+[physical equations report](characterization-equations.md).
 The mid-surface is
 
 $$
@@ -198,7 +198,7 @@ to recorded floating-point reconstruction tolerance. `metadata.json`,
 `reconstruction_error.csv`, and `wavelet_decomposition.csv` record the wavelet,
 boundary policy, approximate physical wavelength bands, component amplitudes,
 and reconstruction errors. Complete equations and limitations are given in
-[Section 21 of the physical equations report](CHARACTERIZATION_PHYSICAL_EQUATIONS.md#21-additive-two-dimensional-wavelet-decomposition).
+[Section 21 of the physical equations report](characterization-equations.md#21-additive-two-dimensional-wavelet-decomposition).
 Nested synthetic-validation realizations retain the scalar wavelet table and
 summary but do not duplicate the full-resolution component file tree.
 

@@ -2,6 +2,9 @@
 minversion = "7.4"
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = [
+  "castem: runs the Cast3M solver (skipped when no working Cast3M launcher is found)",
+]
 addopts = [
   "--strict-config",
   "--strict-markers",

@@ -6,6 +6,19 @@ All notable repository-level changes are documented here. This project follows t
 
 ### Changed
 
+- One code line for Windows and Linux. The `main`, `windows` and `linux`
+  branches now hold the same version; the former `linux` branch's setup
+  (`scripts/setup_linux.sh`, `scripts/run_linux.sh`, which starts
+  `dem_crack_mesher.py` with the Linux `.venv`), its guide (`docs/linux.md`) and
+  its test join the Windows setup and the WSL support. README, installation and
+  troubleshooting cover both systems. Tests that start Cast3M carry the
+  `castem` marker (`pytest -m castem` runs only them, `-m "not castem"` skips
+  them).
+- Clearer folders: `docs/` and `scripts/` have index READMEs; the
+  characterization documents use the same lower-case names as the other guides
+  (`characterization.md`, `characterization-equations.md`,
+  `characterization-implementation-report.md`, `synthetic-crack-generation.md`);
+  `validation/validate_python_only_mesh.py` moved to `scripts/`.
 - One entry point and a package by topic. The repository folder now holds one
   Python file, `dem_crack_mesher.py`: without arguments it opens the
   Scientific Workbench, `--headless CONFIG` runs an INI file as before, and

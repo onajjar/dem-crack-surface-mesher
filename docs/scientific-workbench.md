@@ -101,8 +101,8 @@ input field.
 Reports distinguish arithmetic aperture, global cubic mean, projected-area
 cubic mean, path-equivalent hydraulic aperture, geometrical tortuosity, and
 quantities requiring CFD validation. See
-[`crack_characterization.md`](crack_characterization.md) for formulas and
-[`synthetic_crack_generation.md`](synthetic_crack_generation.md) for the
+[`characterization.md`](characterization.md) for formulas and
+[`synthetic-crack-generation.md`](synthetic-crack-generation.md) for the
 spectral generator. The
 [`automatic analysis guide`](../examples/characterization/AUTOMATIC_ANALYSIS_GUIDE.md)
 maps every calculation, output, example, and synthetic-only input.

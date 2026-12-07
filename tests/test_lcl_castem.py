@@ -81,7 +81,10 @@ def castem_runnable():
         pytest.skip(reason)
 
 
-needs_castem = pytest.mark.usefixtures("castem_runnable")
+def needs_castem(test):
+    """A test that runs Cast3M: ``pytest -m castem`` selects these, ``-m "not castem"`` skips them."""
+
+    return pytest.mark.castem(pytest.mark.usefixtures("castem_runnable")(test))
 
 
 def test_deck_rendering():

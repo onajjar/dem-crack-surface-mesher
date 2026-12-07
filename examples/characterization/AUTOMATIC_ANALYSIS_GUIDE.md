@@ -16,7 +16,7 @@ All results are stored automatically in
 directory to enter in the Characterization tab.
 The exported `characterization_equations.md` contains every physical equation,
 discrete estimator, unit, assumption, and output mapping. Its repository source
-is [`docs/CHARACTERIZATION_PHYSICAL_EQUATIONS.md`](../../docs/CHARACTERIZATION_PHYSICAL_EQUATIONS.md).
+is [`docs/characterization-equations.md`](../../docs/characterization-equations.md).
 
 The only editable scientific parameters in the Characterization tab belong to
 the optional generation of a **new synthetic crack**.

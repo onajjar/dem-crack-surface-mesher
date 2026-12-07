@@ -211,7 +211,7 @@ def test_wavelet_components_additively_reconstruct_input_surface() -> None:
 
 def test_equations_report_uses_github_math_delimiters() -> None:
     report = (
-        ROOT / "docs" / "CHARACTERIZATION_PHYSICAL_EQUATIONS.md"
+        ROOT / "docs" / "characterization-equations.md"
     ).read_text(encoding="utf-8")
     for legacy_delimiter in (r"\[", r"\]", r"\(", r"\)"):
         assert legacy_delimiter not in report
@@ -366,7 +366,7 @@ def test_required_exports_and_synthetic_validation_use_mesh_csv_contract(tmp_pat
         assert result.tables["synthetic_surface_validation"]
         equations = output_directory / "characterization_equations.md"
         assert equations.read_bytes() == (
-            ROOT / "docs" / "CHARACTERIZATION_PHYSICAL_EQUATIONS.md"
+            ROOT / "docs" / "characterization-equations.md"
         ).read_bytes()
         wavelet_root = output_directory / "wavelet_decomposition"
         assert (wavelet_root / "README.md").is_file()

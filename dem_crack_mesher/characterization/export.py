@@ -15,7 +15,7 @@ from .model import AnalysisResult, CharacterizationConfig
 EQUATIONS_REPORT = (
     Path(__file__).resolve().parents[2]
     / "docs"
-    / "CHARACTERIZATION_PHYSICAL_EQUATIONS.md"
+    / "characterization-equations.md"
 )
 
 

@@ -52,8 +52,8 @@ Created:
 
 - `dem_crack_mesher/app/characterization_gui.py`;
 - the 12 modules in `dem_crack_mesher/characterization/`;
-- `docs/crack_characterization.md`,
-  `docs/synthetic_crack_generation.md`, and this report;
+- `docs/characterization.md`,
+  `docs/synthetic-crack-generation.md`, and this report;
 - `docs/assets/advanced-crack-characterization.png`;
 - `docs/validation/matlab-characterization-reference.json`;
 - `examples/characterization/` with four reference examples, a headless INI,
@@ -106,7 +106,7 @@ with Tk through a queue, so the main interface remains responsive.
   are geometrical metrics or explicitly labeled hydraulic proxies.
 
 Complete formulas, weighting rules, units, and caveats are in
-`docs/crack_characterization.md`.
+`docs/characterization.md`.
 
 The embedded tab no longer asks for aperture, flow, tortuosity, or Hurst
 parameters. Both aperture definitions, X/Y hydraulic paths, X/Y tortuosities,
@@ -199,7 +199,7 @@ The machine-readable output contract includes
 `roughness_statistics.csv`, `surface_orientation_statistics.csv`, and
 `synthetic_surface_validation.csv`, plus a Markdown report and publication
 figures. The complete physical definitions and numerical estimators are
-versioned in `docs/CHARACTERIZATION_PHYSICAL_EQUATIONS.md` and copied into
+versioned in `docs/characterization-equations.md` and copied into
 every run as `characterization_equations.md`. Synthetic ensembles use
 `synthetic/realization_001/`, `realization_002/`, and so on.
 

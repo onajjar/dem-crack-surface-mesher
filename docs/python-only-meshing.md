@@ -145,7 +145,7 @@ points of every HEXA8. The complete machine-readable evidence is
 Re-run the independent comparison after producing both working directories:
 
 ```powershell
-python.exe .\validation\validate_python_only_mesh.py `
+python.exe .\scripts\validate_python_only_mesh.py `
   --reference-directory path\to\cast3m-run `
   --python-directory path\to\python-run `
   --output .\examples\python-only-chambers\validation-summary.json

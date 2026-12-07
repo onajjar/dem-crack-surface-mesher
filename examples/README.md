@@ -33,6 +33,11 @@ Start from the repository root:
 python dem_crack_mesher.py baseline-gui
 ```
 
+The immutable T13 program is the historical Windows baseline. On Linux, use
+the Workbench (`./scripts/run_linux.sh` or `python3 dem_crack_mesher.py`),
+which routes its unchanged numerical behavior through the native Cast3M and
+desktop adapters.
+
 Use these selections:
 
 | GUI field | Value |

@@ -1,8 +1,10 @@
 # DEM Crack Surface Mesher
 
-[![CI](https://github.com/onajjar/dem-crack-surface-mesher/actions/workflows/ci.yml/badge.svg?branch=windows)](https://github.com/onajjar/dem-crack-surface-mesher/actions/workflows/ci.yml?query=branch%3Awindows)
+[![CI](https://github.com/onajjar/dem-crack-surface-mesher/actions/workflows/ci.yml/badge.svg)](https://github.com/onajjar/dem-crack-surface-mesher/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![DOI](https://img.shields.io/badge/DOI-10.1016%2Fj.nucengdes.2025.114718-2F6F9F)](https://doi.org/10.1016/j.nucengdes.2025.114718)
 
-A Windows desktop pipeline that loads CSVs, fits raw DEAP discrete-simulation
+A Windows and Linux desktop pipeline that loads CSVs, fits raw DEAP discrete-simulation
 results in Python, or synthesizes structured crack surfaces; optionally
 characterizes aperture, geometrical tortuosity, roughness, Hurst scaling,
 additive wavelet scales, orientation, connectivity, and cubic-law hydraulic
@@ -40,8 +42,8 @@ the LCL flow solver (`lcl-flow`), OpenFOAM export and runs (`openfoam-export`,
 | `dem_crack_mesher/baseline/` | the original T13 GUI and its icon, byte-for-byte unchanged |
 | `source_codes/` | Cast3M decks (GIBIANE) and the FISS operator source |
 | `examples/` | ready-to-run INI configurations with inputs and reference outputs |
-| `docs/` | one guide per topic, and the validation evidence |
-| `scripts/`, `validation/` | baseline check, validation runs, figure tools |
+| `docs/` | one guide per topic ([index](docs/README.md)), and the validation evidence |
+| `scripts/` | setup (Windows, Linux), baseline and validation checks, figure tools ([index](scripts/README.md)) |
 | `tests/` | the test suite (`python -m pytest`) |
 | `legacy/matlab/` | the original MATLAB scripts |
 
@@ -85,7 +87,8 @@ GitHub-compatible citation metadata are provided in
   meshing—and exports reproducible statistics, diagnostics, reports, and
   statistically representative synthetic realizations.
 - Patches parameters only inside the marked `Main Program` section of a `.dgibi` template.
-- Invokes Cast3M through its Windows batch launcher and streams solver output into the GUI.
+- Invokes Cast3M through its native launcher on Windows or Linux (on Windows, also a Linux
+  Cast3M in WSL) and streams solver output into the GUI.
 - Creates a crack volume mesh and named boundary-surface meshes in NASTRAN BDF format.
 - Supports zero, one, or multiple through-holes. The scientific mode accepts circles, rotated rectangles, rotated equilateral triangles, and regular polygons with any integer side count ≥ 3.
 - Optionally exports MED/STL, combines volume and boundary BDF cards, and opens the selected mesh in Gmsh.
@@ -151,6 +154,10 @@ See [Structured surface generation](docs/surface-generation.md) for the spectral
 For each application, select either `deap` to fit raw discrete-simulation HDF5 results in Python or `csv` to bypass fitting and use an existing quartet. The four bundled DEAP applications reproduce every archived MATLAB grid and face value within `1e-12 m`; the maximum observed face error is `4.55e-15 m`. See [Python DEAP crack-surface fitting](docs/deap-surface-fitting.md), the [four runnable application packages](examples/deap/README.md), and the [machine-readable integrated validation report](docs/validation/deap-surface-report.json).
 
 The `1_simple` case was additionally meshed end to end with Cast3M 2025.0 in both modes. Both completed at error level `0` with no missing outputs and produced byte-identical combined BDFs; Gmsh 4.15.0 accepted that BDF with a headless `-check`. The sanitized [integration report](docs/validation/deap-simple-castem-integration.json) records commands, timings, SHA-256, byte size, card counts, and Gmsh return code.
+The report preserves the earlier merger result. The maintained merger
+additionally omits the 76 zero-area side shells at the exactly closed crack
+front, leaving 798 non-zero `CQUAD4` cards while preserving every fitted value
+and volume cell.
 
 ![Integrated Python fit compared with archived MATLAB surfaces](docs/assets/deap-surface-comparison.png)
 
@@ -335,11 +342,11 @@ python.exe .\dem_crack_mesher.py
 
 See [docs/scientific-workbench.md](docs/scientific-workbench.md) for use, scope, and safety notes.
 Scientific definitions are documented in
-[docs/crack_characterization.md](docs/crack_characterization.md); synthetic
+[docs/characterization.md](docs/characterization.md); synthetic
 generation is documented in
-[docs/synthetic_crack_generation.md](docs/synthetic_crack_generation.md).
+[docs/synthetic-crack-generation.md](docs/synthetic-crack-generation.md).
 The comprehensive
-[physical equations report](docs/CHARACTERIZATION_PHYSICAL_EQUATIONS.md)
+[physical equations report](docs/characterization-equations.md)
 defines every estimator, unit, assumption, and output field and is copied into
 each characterization results folder as `characterization_equations.md`.
 Full-resolution wavelet surfaces are stored by field, scale, and orientation
@@ -392,11 +399,11 @@ python dem_crack_mesher.py openfoam-export path\to\run_directory --solver rhoSim
 python dem_crack_mesher.py --headless examples\openfoam\run.ini
 ```
 
-The case is written natively on Windows. **Run case in OpenFOAM** on the Mesh
+The case is written on either system. **Run case in OpenFOAM** on the Mesh
 tab, `run_openfoam = true` in `[mesh]`, or `python dem_crack_mesher.py openfoam-run
-path\to\openfoam_case` runs it with OpenFOAM installed in a WSL 2
-distribution and reports the final flow rates (see
-[Windows and WSL](docs/windows-wsl.md)); Docker or a Linux machine also work.
+path\to\openfoam_case` runs it with OpenFOAM installed natively on Linux, or in a
+WSL 2 distribution on Windows (see [Windows and WSL](docs/windows-wsl.md)), and
+reports the final flow rates; Docker also works.
 The exporter merges coincident nodes,
 splits only the warped thin hexahedra that would fail OpenFOAM's face-pyramid
 test, maps the crack, hole and chamber boundaries to `inlet`, `outlet`,
@@ -430,13 +437,13 @@ problem with Cast3M when it is installed. See the
 
 | Component | Requirement | Purpose |
 |---|---|---|
-| Operating system | Windows for Cast3M/FISS; Python-only meshing is platform-independent | Legacy backends invoke `cmd.exe` and a Cast3M `.bat` launcher. |
+| Operating system | Windows or Linux | Native Cast3M, Gmsh and OpenFOAM launchers are selected per platform; Python-only meshing needs no external solver. |
 | Python | 3.10 or newer, with Tkinter | The source uses Python 3.10 type syntax and a Tk desktop GUI. |
 | Python packages | NumPy, SciPy, Matplotlib, meshio | Core arrays, validation, plotting, and optional Python-only MED export. |
 | HDF5 support | h5py | Required for raw DEAP fitting and TXT-to-HDF5 FISS post-processing. |
 | Visual recreation | Pillow, PyVista/VTK | Optional; needed only to recapture selected documentation assets. |
-| Cast3M | A compatible local installation, or a Linux Cast3M in WSL 2 | Required only for `python`/`reference` meshing and `FISS`; not needed by `python_only`. |
-| OpenFOAM | Optional, in a WSL 2 distribution on Windows | Runs exported cases from the tool; exporting does not need it. |
+| Cast3M | A compatible local installation (on Windows, also a Linux Cast3M in WSL 2) | Required only for `python`/`reference` meshing and `FISS`; not needed by `python_only`. |
+| OpenFOAM | Optional: native on Linux, in a WSL 2 distribution on Windows | Runs exported cases from the tool; exporting does not need it. |
 | Gmsh | Optional local installation | Used only for Cast3M-mode viewing; not needed by `python_only`. |
 
 The audited development host used Python 3.13.5, Tk 8.6, NumPy 2.1.3,
@@ -467,15 +474,20 @@ cases, and troubleshooting.
 
 ## Installation
 
-Run the setup from the repository root, not from `C:\Windows\System32`. If the
-project was supplied as a folder or ZIP archive, open PowerShell in that folder
-or navigate to it first:
+Get the code. The `main`, `windows` and `linux` branches hold the same version,
+so the default clone is enough:
 
-```powershell
-Set-Location 'C:\path\to\converter-windows'
+```console
+git clone https://github.com/onajjar/dem-crack-surface-mesher.git
+cd dem-crack-surface-mesher
 ```
 
-The recommended setup script locates every available `python`, `py -3`, or
+A downloaded ZIP archive works the same way: open a terminal in its folder.
+
+### Windows
+
+Run the setup from the repository root, not from `C:\Windows\System32`. The
+recommended setup script locates every available `python`, `py -3`, or
 `python3` application in command-search order, tests each independently,
 requires Python 3.10 or newer, creates `.venv` in the repository root, and
 installs the recorded runtime dependencies:
@@ -492,9 +504,6 @@ The `py` launcher is not required. To perform the same setup manually with the
 active Python interpreter, use:
 
 ```powershell
-git clone --branch windows --single-branch https://github.com/onajjar/dem-crack-surface-mesher.git converter-windows
-cd converter-windows
-
 python --version  # Must be 3.10 or newer
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -513,22 +522,77 @@ conda env create -f environment-windows.yml
 conda activate dem-crack-mesher
 ```
 
+OpenFOAM and a Linux Cast3M can run inside WSL 2; see
+[Windows and WSL](docs/windows-wsl.md).
+
+### Linux
+
+```bash
+./scripts/setup_linux.sh
+```
+
+The script uses `PYTHON_BIN` when set, otherwise tries `python3` and then
+`python`, requires Python 3.10 or newer, creates `.venv`, and installs the
+recorded runtime dependency versions. It resolves the repository from its own
+location, so it does not create `.venv` in the caller's working directory. To
+install manually, run:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt -c constraints-baseline.txt
+```
+
+When Conda is active, replace `python3` with `python`, or create a dedicated
+environment instead of `.venv`:
+
+```bash
+conda create -n dem-crack-mesher python=3.11
+conda activate dem-crack-mesher
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt -c constraints-baseline.txt
+```
+
+On Debian or Ubuntu, `sudo apt install python3-venv python3-tk` provides
+`venv` and the Tk GUI toolkit. The [Linux guide](docs/linux.md) covers
+diagnostics and the Linux checks.
+
+### Both systems
+
 The committed constraints reproduce the recorded top-level package versions.
 Omit `-c constraints-baseline.txt` only when intentionally selecting the newest
 compatible dependency versions.
 
 Cast3M is resolved in this order:
 
-1. `CASTEM_PATH`, pointing to either a `castem*.bat` file or a directory containing one.
-2. The built-in Windows Cast3M installation layout derived from the version field (`25` and `2025` both select the version-25 launcher).
+1. `CASTEM_PATH`, pointing to the launcher (`castem25.bat`, `.cmd` or `.exe` on
+   Windows, `castem25` on Linux) or a directory containing it.
+2. The launcher for the version field (`castem25`, `castem2025` or `castem`) on
+   `PATH`. `25` and `2025` both select version 25.
+3. The standard installation folders: `C:\Cast3M\PCW_25\bin` on Windows;
+   `/u/logiciels/CASTEM`, `/opt/cast3m`, `/opt/CASTEM` and `/usr/local/cast3m`
+   on Linux.
 
-Gmsh is resolved from `GMSH_PATH`, standard Program Files locations, matching folders in the current user's home directory, or `PATH`.
+On Windows, a Linux Cast3M inside WSL 2 replaces a Windows launcher that is
+missing or cannot run; `CASTEM_PATH=wsl:/path/to/castem25` or
+`CASTEM_BACKEND=native|wsl` choose explicitly (see
+[Windows and WSL](docs/windows-wsl.md)).
+
+Gmsh is resolved from `GMSH_PATH`, `PATH`, or the standard installation folders
+(`Program Files` on Windows; `/usr/bin`, `/usr/local/bin` and `~/.local/bin` on
+Linux).
 
 Example environment overrides:
 
 ```powershell
 $env:CASTEM_PATH = 'path\to\castem25.bat'
 $env:GMSH_PATH = 'path\to\gmsh.exe'
+```
+
+```bash
+export CASTEM_PATH=/path/to/castem25
+export GMSH_PATH=/path/to/gmsh
 ```
 
 ## Quick start
@@ -539,7 +603,14 @@ Launch the Scientific Workbench from the repository folder (the documented examp
 python dem_crack_mesher.py
 ```
 
-The immutable `dem_crack_mesher/baseline/castem_pipeline_gui_t13.py` remains available when an exact historical-baseline run is required.
+On Linux, `./scripts/run_linux.sh` does the same with the `.venv` made by the
+setup script (or `python3 dem_crack_mesher.py` in an active environment).
+
+The immutable `dem_crack_mesher/baseline/castem_pipeline_gui_t13.py` remains
+available (`python dem_crack_mesher.py baseline-gui`) when an exact
+historical-baseline run is required. It is the historical Windows program; the
+Workbench runs its unchanged numerics through the native launchers on both
+systems.
 
 Then:
 
@@ -633,7 +704,14 @@ The meshes are delivered in the original DEAP axes by default
 orientation `ZX`: fitted `x, y, z` -> DEAP `Z, X, Y`). `output_frame = fitted`
 keeps the fitting frame. See [Mesh coordinate frame](docs/mesh-coordinate-frame.md).
 
-The combined file is a NASTRAN BDF assembled by the GUI's `merge_bdfs()` function. It is intended to simplify downstream CFD import, but this baseline does not automate or validate import into Ansys CFX and does not perform mesh-quality checks.
+The combined file is a NASTRAN BDF assembled by the maintained merger. Before
+the file is exposed to a CFD importer, the merger omits only `CQUAD4` records
+with fewer than three distinct nodes. Cast3M can emit these zero-area shells
+where a DEAP crack front closes exactly; removing them changes neither volume
+cells nor non-zero boundary geometry, and the separate Cast3M BDFs remain
+untouched. This normalization improves Gmsh/CFD importer compatibility, but it
+does not automate an Ansys CFX import or replace application-specific mesh
+quality checks.
 
 ## Optional FISS flow calculation
 
@@ -701,19 +779,8 @@ The template builds lines through the crack, derives local opening and extent, a
 │   ├── shaped-holes/            # circle/rectangle/triangle/polygon gallery
 │   ├── surfaces/                # legacy/advanced fractal and constant examples
 │   └── multiple-holes/          # verified two-hole configuration/output
-├── docs/
-│   ├── assets/                  # authentic screenshots and diagrams
-│   ├── headless-runner.md
-│   ├── lcl-flow.md
-│   ├── openfoam-export.md
-│   ├── provisional-verification.md
-│   ├── python-hole-interpolation.md
-│   ├── python-only-meshing.md
-│   ├── scientific-workbench.md
-│   ├── single-mesh-source.md
-│   ├── source-audit.md
-│   └── workflow.puml
-├── scripts/                     # baseline verification and visual tooling
+├── docs/                        # guides by topic (index: docs/README.md), validation evidence
+├── scripts/                     # setup, checks and figure tools (see scripts/README.md)
 ├── tests/                       # non-invasive structural/hash tests
 └── .github/workflows/ci.yml
 ```
@@ -763,9 +830,9 @@ On a Windows desktop, `python scripts\capture_scientific_ui.py` recreates the sc
 ## Limitations and known baseline behavior
 
 - The immutable T13 implementation remains an intentionally unrefactored
-  Windows baseline. The source-free mesher is ordinary Python and is not tied
-  to Cast3M's Windows launcher; the overall workbench still exposes legacy
-  Windows-only Cast3M and FISS paths.
+  Windows baseline. The Workbench, headless runner, benchmark and example
+  entry points route its unchanged behavior through the native platform
+  adapter on Windows and Linux.
 - The scientific bulk-hole path is additive. Its common rectilinear interpolation is vectorized; the robust bilinear-inversion fallback for curvilinear structured grids still searches cells per query point. Its `CQUAD4` fill is not numerically or node-for-node equivalent to the preserved Cast3M planar-arc/displacement construction.
 - Generalized shapes are convex and center-star-shaped: circles, rectangles, equilateral triangles, and regular polygons. Arbitrary concave polygons, free-form splines, and user-supplied vertex lists are not yet supported.
 - Non-circular holes require bulk-Python Cast3M mode or Python-only mode. The
@@ -795,7 +862,9 @@ On a Windows desktop, `python scripts\capture_scientific_ui.py` recreates the sc
 
 **Python is installed but the setup script rejects it**
 
-List every application PowerShell can see:
+On Linux, `./scripts/setup_linux.sh --check-only` shows the Python it selects;
+set `PYTHON_BIN` to choose another. On Windows, list every application
+PowerShell can see:
 
 ```powershell
 Get-Command python -CommandType Application -All | Select-Object Source
@@ -831,11 +900,11 @@ policy `VerifiedAndReputableDesktop`).
 
 **Cast3M executable not found**
 
-Set `CASTEM_PATH` to the batch file or its containing directory, or enter a version matching the default Cast3M installation layout. For a Linux Cast3M in WSL, set `CASTEM_PATH=wsl:/path/to/castemNN` (see [Windows and WSL](docs/windows-wsl.md)).
+Set `CASTEM_PATH` to the launcher (`.bat`, `.cmd` or `.exe` on Windows, `castem25` on Linux) or its containing directory, add it to `PATH`, or enter a version matching the default Cast3M installation layout. On Linux, confirm with `command -v castem25`. For a Linux Cast3M in WSL, set `CASTEM_PATH=wsl:/path/to/castemNN` (see [Windows and WSL](docs/windows-wsl.md)).
 
 **OpenFOAM was not found**
 
-Install OpenFOAM in a WSL 2 distribution and check it with `python dem_crack_mesher.py openfoam-run --check`; set `OPENFOAM_BASHRC` for an installation outside the standard folders. `wsl -l -v` must list a distribution: installing WSL alone is not enough (`wsl --install -d Ubuntu`).
+Install OpenFOAM natively on Linux, or in a WSL 2 distribution on Windows, and check it with `python dem_crack_mesher.py openfoam-run --check`; set `OPENFOAM_BASHRC` for an installation outside the standard folders. `wsl -l -v` must list a distribution: installing WSL alone is not enough (`wsl --install -d Ubuntu`).
 
 **Gmsh executable not found**
 
@@ -843,7 +912,7 @@ Uncheck **View mesh in Gmsh**, or set `GMSH_PATH` to the executable or its direc
 
 **Tkinter import error**
 
-Install a Python distribution that includes Tcl/Tk. Tkinter is normally included with the standard Windows Python installer.
+Install a Python distribution that includes Tcl/Tk. On Debian/Ubuntu this is normally `sudo apt install python3-tk`; the standard Windows Python installer includes it.
 
 **Cast3M cannot find a CSV**
 

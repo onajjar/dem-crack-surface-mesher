@@ -1,8 +1,8 @@
 # Running OpenFOAM and Linux Cast3M through WSL on Windows
 
 OpenFOAM has no native Windows build, and the Windows Cast3M executable can be
-blocked by Smart App Control (see the README troubleshooting entry). On the
-`windows` branch the tool can hand both to a Linux distribution under WSL 2
+blocked by Smart App Control (see the README troubleshooting entry). On
+Windows the tool can hand both to a Linux distribution under WSL 2
 while the case and run folders stay in their Windows locations: WSL sees
 `C:\...` as `/mnt/c/...`, so results appear next to the files the tool wrote.
 
