@@ -396,7 +396,7 @@ problem with Cast3M when it is installed. See the
 | Component | Requirement | Purpose |
 |---|---|---|
 | Operating system | Windows or Linux | Native Cast3M, Gmsh and OpenFOAM launchers are selected per platform; the Python mesher needs no external solver. |
-| Python | 3.10 or newer, with Tkinter | The source uses Python 3.10 type syntax and a Tk desktop GUI. |
+| Python | 3.10 to 3.13, with Tkinter | The source uses Python 3.10 type syntax and a Tk desktop GUI; the pinned packages have ready-made builds up to 3.13, the newest version CI tests. |
 | Python packages | NumPy, SciPy, Matplotlib, meshio | Core arrays, validation, plotting, and optional Python-only MED export. |
 | HDF5 support | h5py | Required for raw DEAP fitting and TXT-to-HDF5 FISS post-processing. |
 | Visual recreation | Pillow, PyVista/VTK | Optional; needed only to recapture selected documentation assets. |
@@ -445,9 +445,10 @@ A downloaded ZIP archive works the same way: open a terminal in its folder.
 ### Windows
 
 Run the setup from the repository root, not from `C:\Windows\System32`. The
-recommended setup script locates every available `python`, `py -3`, or
-`python3` application in command-search order, tests each independently,
-requires Python 3.10 or newer, creates `.venv` in the repository root, and
+recommended setup script locates every available `python`, `py -3.13` to
+`py -3.10`, `py -3`, or `python3` application in command-search order, tests
+each independently, requires Python 3.10 to 3.13, creates `.venv` in the
+repository root (rebuilding one made with an unsupported Python), and
 installs the recorded runtime dependencies:
 
 ```powershell
@@ -462,7 +463,7 @@ The `py` launcher is not required. To perform the same setup manually with the
 active Python interpreter, use:
 
 ```powershell
-python --version  # Must be 3.10 or newer
+python --version  # Must be 3.10 to 3.13
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -489,9 +490,12 @@ OpenFOAM and a Linux Cast3M can run inside WSL 2; see
 ./scripts/setup_linux.sh
 ```
 
-The script uses `PYTHON_BIN` when set, otherwise tries `python3` and then
-`python`, requires Python 3.10 or newer, creates `.venv`, and installs the
-recorded runtime dependency versions. It resolves the repository from its own
+The script uses `PYTHON_BIN` when set, otherwise tries `python3.13` to
+`python3.10`, `python3`, `python` and a Python installed with uv, requires
+Python 3.10 to 3.13, creates `.venv`, and installs the recorded runtime
+dependency versions. Newer Pythons (Ubuntu 26.04 ships 3.14) are refused
+because the pinned NumPy and SciPy would have to be compiled; run
+`uv python install 3.13` and then the setup again. It resolves the repository from its own
 location, so it does not create `.venv` in the caller's working directory. To
 install manually, run:
 

@@ -16,9 +16,15 @@ From the repository root:
 
 The script resolves the repository from its own location, so it can also be
 called from another working directory. It uses `PYTHON_BIN` when set,
-otherwise tries `python3` and then `python`; Python 3.10 or newer is required.
-It creates or reuses `.venv` and installs `requirements.txt` with the recorded
-versions in `constraints-baseline.txt`. To check discovery without creating or
+otherwise tries `python3.13` to `python3.10`, `python3`, `python` and a Python
+installed with uv; Python 3.10 to 3.13 is required, because the pinned
+packages have ready-made builds only up to 3.13 (a newer Python would compile
+SciPy from source, which fails without OpenBLAS). If your `python3` is newer
+(Ubuntu 26.04 ships 3.14), run `uv python install 3.13` and the setup again.
+It creates or reuses `.venv` (rebuilding one made with an unsupported Python),
+installs `requirements.txt` with the recorded versions in
+`constraints-baseline.txt`, checks the imports, and only then marks the setup
+as finished: `scripts/run_linux.sh` refuses to start after a failed setup. To check discovery without creating or
 modifying an environment, run:
 
 ```bash

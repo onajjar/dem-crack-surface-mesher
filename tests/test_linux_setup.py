@@ -18,7 +18,7 @@ def test_linux_setup_is_repository_relative_and_accepts_conda_python() -> None:
     linux_guide = (ROOT / "docs" / "linux.md").read_text(encoding="utf-8")
 
     assert '${BASH_SOURCE[0]}' in script
-    assert 'candidate_names=("python3" "python")' in script
+    assert '"python3.13" "python3.12" "python3.11" "python3.10" "python3" "python"' in script
     assert "PYTHON_BIN" in script
     assert "/home/" not in script
     assert "py -3.11 -m venv" not in readme
@@ -53,3 +53,51 @@ def test_linux_launcher_runs_the_one_entry_point_from_the_venv() -> None:
     assert '"${project_dir}/dem_crack_mesher.py" "$@"' in script
     carriage_return = b"\r"
     assert carriage_return not in RUN_SCRIPT.read_bytes() + SETUP_SCRIPT.read_bytes()
+
+
+def test_setup_scripts_accept_exactly_the_python_versions_ci_tests() -> None:
+    linux = SETUP_SCRIPT.read_text(encoding="utf-8")
+    windows = (ROOT / "scripts" / "setup_windows.ps1").read_text(encoding="utf-8")
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+
+    assert "minimum_minor=10" in linux and "maximum_minor=13" in linux
+    assert '$minimumVersion = [Version]"3.10"' in windows
+    assert '$maximumVersion = [Version]"3.13"' in windows
+    assert 'python-version: ["3.10", "3.13"]' in ci
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Bash setup is POSIX-specific")
+def test_linux_setup_rejects_a_python_newer_than_the_pinned_builds(tmp_path: Path) -> None:
+    fake = tmp_path / "python3.15"
+    fake.write_text("#!/bin/sh\necho 3.15.2\nexit 3\n", encoding="utf-8")
+    fake.chmod(0o755)
+    environment = os.environ.copy()
+    environment["PYTHON_BIN"] = str(fake)
+
+    completed = subprocess.run(
+        ["bash", str(SETUP_SCRIPT), "--check-only"],
+        cwd=tmp_path, env=environment, check=False, capture_output=True, text=True, timeout=30,
+    )
+
+    assert completed.returncode == 1
+    assert "Python 3.15.2 is not 3.10 to 3.13" in completed.stderr
+    assert "uv python install 3.13" in completed.stderr
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Bash launcher is POSIX-specific")
+def test_linux_launcher_refuses_an_unfinished_setup(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    (project / "scripts").mkdir(parents=True)
+    (project / ".venv" / "bin").mkdir(parents=True)
+    launcher = project / "scripts" / "run_linux.sh"
+    launcher.write_bytes(RUN_SCRIPT.read_bytes())
+    python = project / ".venv" / "bin" / "python"
+    python.write_text("#!/bin/sh\necho started\n", encoding="utf-8")
+    python.chmod(0o755)
+
+    completed = subprocess.run(
+        ["bash", str(launcher)], check=False, capture_output=True, text=True, timeout=30
+    )
+
+    assert completed.returncode == 2
+    assert "setup did not finish" in completed.stderr

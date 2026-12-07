@@ -7,9 +7,9 @@ set -euo pipefail
 project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 python_bin="${project_dir}/.venv/bin/python"
 
-if [[ ! -x "${python_bin}" ]]; then
-  echo "The local Python environment is missing." >&2
-  echo "Run scripts/setup_linux.sh first." >&2
+if [[ ! -x "${python_bin}" || ! -f "${project_dir}/.venv/.dem-crack-mesher-ready" ]]; then
+  echo "The local Python environment is missing or its setup did not finish." >&2
+  echo "Run scripts/setup_linux.sh first (again after a failed attempt)." >&2
   exit 2
 fi
 

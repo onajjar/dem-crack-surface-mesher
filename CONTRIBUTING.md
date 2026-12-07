@@ -36,7 +36,7 @@ Do not invent numerical results, meshes, screenshots, or performance claims. Whe
 
 ## Code and documentation
 
-- Support Python 3.10 or newer unless a compatibility change is discussed first.
+- Support Python 3.10 to 3.13 (the range CI tests and the setup scripts accept) unless a compatibility change is discussed first.
 - Prefer small, reviewable changes and preserve the current Cast3M behavior until a replacement is independently validated.
 - Keep Windows and Linux equivalent: one code line serves both, and platform-specific launch code needs tests on both.
 - Keep user-facing instructions free of credentials and machine-specific absolute paths.

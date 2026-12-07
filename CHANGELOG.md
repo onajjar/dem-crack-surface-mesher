@@ -6,6 +6,15 @@ All notable repository-level changes are documented here. This project follows t
 
 ### Changed
 
+- The setup scripts accept Python 3.10 to 3.13 only, the versions for which
+  the pinned packages have ready-made builds and that CI tests. A newer
+  Python (for example 3.14 or 3.15) is refused with instructions instead of
+  failing while compiling SciPy. `scripts/setup_linux.sh` prefers
+  `python3.13` to `python3.10` and finds a Python installed with uv, rebuilds
+  a `.venv` made with an unsupported Python (as does
+  `scripts/setup_windows.ps1`, which also tries `py -3.13` to `py -3.10`), and
+  checks the imports; `scripts/run_linux.sh` refuses to start until a setup
+  has finished.
 - One Python mesher, and it is the reference. The Python HEXA8 mesher
   (`mode = python_only`, Workbench label "Python mesher (reference) — no DGIBI,
   Cast3M, or Gmsh") is now the default in the Workbench, the headless runner and

@@ -13,6 +13,13 @@ $constraintsPath = Join-Path $projectRoot "constraints-baseline.txt"
 $venvPath = Join-Path $projectRoot ".venv"
 $venvPython = Join-Path $venvPath "Scripts\python.exe"
 $minimumVersion = [Version]"3.10"
+# The pinned packages (constraints-baseline.txt) have ready-made builds up to
+# this version, which CI tests; newer ones would compile SciPy from source.
+$maximumVersion = [Version]"3.13"
+function Test-SupportedVersion([Version]$Version) {
+    $minor = [Version]"$($Version.Major).$($Version.Minor)"
+    return ($minor -ge $minimumVersion) -and ($minor -le $maximumVersion)
+}
 $smartAppControlHint = @"
 Smart App Control can block unsigned native modules, including the h5py
 modules that pip installs; DEAP fitting and HDF5 results then fail in .venv.
@@ -81,12 +88,16 @@ if ($PythonExecutable) {
 } else {
     foreach ($candidate in @(
         [PSCustomObject]@{ Name = "python"; Arguments = @() },
+        [PSCustomObject]@{ Name = "py"; Arguments = @("-3.13") },
+        [PSCustomObject]@{ Name = "py"; Arguments = @("-3.12") },
+        [PSCustomObject]@{ Name = "py"; Arguments = @("-3.11") },
+        [PSCustomObject]@{ Name = "py"; Arguments = @("-3.10") },
         [PSCustomObject]@{ Name = "py"; Arguments = @("-3") },
         [PSCustomObject]@{ Name = "python3"; Arguments = @() }
     )) {
         foreach ($resolvedPath in @(Resolve-ApplicationPaths -Name $candidate.Name)) {
             $candidateSpecs += [PSCustomObject]@{
-                Label = "$($candidate.Name) [$resolvedPath]"
+                Label = "$($candidate.Name) $($candidate.Arguments -join ' ') [$resolvedPath]".Replace("  ", " ")
                 Command = [string]$resolvedPath
                 Arguments = $candidate.Arguments
             }
@@ -106,8 +117,8 @@ foreach ($candidate in $candidateSpecs) {
             continue
         }
         $version = [Version](($versionText | Select-Object -Last 1).Trim())
-        if ($version -lt $minimumVersion) {
-            $rejections += "$($candidate.Label): Python $version is older than $minimumVersion"
+        if (-not (Test-SupportedVersion $version)) {
+            $rejections += "$($candidate.Label): Python $version is not $minimumVersion to $maximumVersion"
             continue
         }
         $selectedPython = [PSCustomObject]@{
@@ -125,8 +136,10 @@ foreach ($candidate in $candidateSpecs) {
 if ($null -eq $selectedPython) {
     $details = if ($rejections.Count) { "`n" + ($rejections -join "`n") } else { "" }
     throw @"
-Python 3.10 or newer was not found.$details
-Install Python and run this script again, or create the Conda environment,
+Python $minimumVersion to $maximumVersion was not found.$details
+The pinned packages have ready-made builds for these versions only.
+Install Python 3.13 (python.org, or: winget install Python.Python.3.13) and
+run this script again, or create the Conda environment,
 which needs no further setup:
   conda env create -f environment-windows.yml
   conda activate dem-crack-mesher
@@ -165,8 +178,13 @@ if ($LASTEXITCODE -ne 0) {
     throw "The virtual-environment Python executable could not run: $venvPython"
 }
 $venvVersion = [Version](($venvVersionText | Select-Object -Last 1).Trim())
-if ($venvVersion -lt $minimumVersion) {
-    throw "The existing .venv uses Python $venvVersion; Python $minimumVersion or newer is required."
+if (-not (Test-SupportedVersion $venvVersion)) {
+    # Typically left by an earlier attempt with an unsupported Python.
+    Write-Host "The existing .venv uses Python $venvVersion; recreating it with $($selectedPython.Version)."
+    & $selectedPython.Command @($selectedPython.Arguments) -m venv --clear $venvPath
+    if ($LASTEXITCODE -ne 0) {
+        throw "Python failed to recreate the virtual environment."
+    }
 }
 
 & $venvPython -m pip install --no-user --upgrade pip
