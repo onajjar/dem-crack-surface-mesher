@@ -1,8 +1,10 @@
-# Source-free Python HEXA8 meshing
+# The reference mesher: source-free Python HEXA8 meshing
 
 ## Purpose
 
-The `python_only` backend generates the complete volume and named boundary
+The Python mesher (`dem_crack_mesher/mesh/python_volume_mesher.py`, INI
+`mode = python_only`) is the reference mesher and the default everywhere. It
+generates the complete volume and named boundary
 meshes directly from the reconstructed crack surfaces. It does not read a
 DGIBI source and does not resolve, start, or require Cast3M or Gmsh. The same
 option is available in the single Scientific Workbench window and in the
@@ -16,13 +18,20 @@ Gmsh for meshing only.
 | Mode | Hole and chamber geometry | Volume construction | External programs |
 |---|---|---|---|
 | `python_only` | Python | Python | None |
-| `python` | Python hole fills; chamber branch in DGIBI | Cast3M | Cast3M; Gmsh only when requested |
-| `reference` | Preserved DGIBI path | Cast3M | Cast3M; Gmsh only when requested |
+| `castem` | Preserved DGIBI path (circular holes, no chambers) | Cast3M | Cast3M; Gmsh only when requested |
 
-Python-only is the GUI default. The workbench disables the Cast3M DGIBI entry,
+`python_only` is the default in the Workbench, the headless runner, and the
+examples. The `castem` mode runs the Cast3M workflow (formerly T13). It is an
+optional comparison, and it is what to use when crack walls touch (zero
+aperture), which the Python mesher cannot mesh. The old names `reference` and
+`baseline` are still accepted with a note. An old INI file with `mode = python`
+(the removed bulk-holes mode) runs the Python mesher and prints a note.
+
+The Workbench disables the Cast3M DGIBI entry,
 its Browse button, the Cast3M launcher version, and the Gmsh checkbox because
-none applies to this backend; selecting a Cast3M mode restores those controls.
-Python-only creates `python_mesh_preview.png` automatically. The
+none applies to the Python mesher; selecting **Cast3M workflow (formerly T13) —
+comparison** restores those controls.
+The Python mesher creates `python_mesh_preview.png` automatically. The
 **Python-only chamber example** button fills the complete validated example
 without opening another window.
 
@@ -40,7 +49,7 @@ implementation preserves the established `CR_SURF` control convention:
 The lower, mean, and upper values at every refined point are obtained by
 bilinear interpolation of `zfit_zmin`, their arithmetic mean, and
 `zfit_zmax`. Supported circular and polygonal holes use the same conformal
-inflated-ring algorithm as the scientific bulk-hole path.
+inflated-ring algorithm (`dem_crack_mesher/mesh/geometry.py`).
 
 ### Through-opening grading
 
@@ -120,7 +129,7 @@ paths are resolved from the INI directory.
 ## Equivalence verification
 
 The documented two-hole chamber case was generated once with the reviewed
-Cast3M backend and once with `python_only`. The validator performs a one-to-one
+Cast3M workflow and once with `python_only`. The validator performs a one-to-one
 nearest-neighbour coordinate bijection, independent of node numbering, and
 compares two orientation-independent connectivity fingerprints for every
 volume and boundary element. It then compares each CQUAD4 winding separately:

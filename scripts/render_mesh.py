@@ -1,4 +1,4 @@
-"""Render a real Cast3M BDF from an isolated baseline run with PyVista."""
+"""Render a real Cast3M BDF from an isolated Cast3M workflow run with PyVista."""
 
 from __future__ import annotations
 

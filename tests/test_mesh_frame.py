@@ -10,7 +10,7 @@ import pytest
 from dem_crack_mesher.app import castem_pipeline_headless as headless
 from dem_crack_mesher.flow import openfoam_export as of
 from dem_crack_mesher.mesh import mesh_frame as mf
-from dem_crack_mesher.mesh.python_hole_interpolation import _nastran_float
+from dem_crack_mesher.mesh.geometry import _nastran_float
 from dem_crack_mesher.mesh.python_volume_mesher import write_python_mesh_outputs, write_volume_bdf
 from tests.test_openfoam_export import _params, _read_foam_lists, _surfaces
 

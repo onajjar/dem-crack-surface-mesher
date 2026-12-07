@@ -6,7 +6,7 @@ Windows the tool can hand both to a Linux distribution under WSL 2
 while the case and run folders stay in their Windows locations: WSL sees
 `C:\...` as `/mnt/c/...`, so results appear next to the files the tool wrote.
 
-Everything else (Python-only meshing, DEAP fitting, LCL flow and all
+Everything else (the Python mesher, DEAP fitting, LCL flow and all
 post-processing) runs natively on Windows and does not need WSL.
 
 ## 1. Install a distribution
@@ -93,7 +93,7 @@ with `./Allrun`, and copy the results back.
 ## 3. Cast3M under WSL
 
 A Linux Cast3M build (from the Cast3M site, <https://www-cast3m.cea.fr/>) can
-replace the Windows launcher for meshing (`python`/`reference` modes), FISS
+replace the Windows launcher for meshing (`castem` mode, the Cast3M workflow), FISS
 and `backend = castem` in LCL. Install it inside the distribution, then either
 let the tool find it or name it.
 

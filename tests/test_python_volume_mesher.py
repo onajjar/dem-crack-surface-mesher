@@ -6,8 +6,8 @@ import pytest
 
 from dem_crack_mesher.app import castem_pipeline_headless as headless
 from dem_crack_mesher.app.castem_pipeline_headless import load_setup, validate_setup
-from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
-from dem_crack_mesher.mesh.python_hole_interpolation import HoleGeometry, load_surface_csvs
+from dem_crack_mesher.castem import castem_workflow
+from dem_crack_mesher.mesh.geometry import HoleGeometry, load_surface_csvs
 from dem_crack_mesher.mesh.python_volume_mesher import (
     build_python_volume_mesh,
     build_surface_topology,
@@ -169,7 +169,7 @@ def test_python_only_no_hole_writes_bdf_med_and_preview(tmp_path) -> None:
     x, y = np.meshgrid(x_axis, y_axis)
     zmin = 2.0e-5 * x - 1.0e-5 * y
     zmax = zmin + 2.5e-4
-    params = baseline.CastemMainParams(
+    params = castem_workflow.CastemMainParams(
         nelem_x=2,
         nelem_y=3,
         nelem_z=2,
@@ -203,7 +203,7 @@ def test_python_only_no_hole_writes_bdf_med_and_preview(tmp_path) -> None:
 def test_python_only_rejects_zero_opening() -> None:
     x, y = np.meshgrid(np.linspace(0.0, 1.0, 2), np.linspace(0.0, 1.0, 2))
     z = np.zeros_like(x)
-    params = baseline.CastemMainParams()
+    params = castem_workflow.CastemMainParams()
 
     with pytest.raises(ValueError, match="strictly positive"):
         build_python_volume_mesh(x, y, z, z, params)
@@ -242,7 +242,7 @@ def test_python_only_volume_supports_every_documented_hole_shape() -> None:
             rotation_degrees=30.0,
         ),
     ]
-    params = baseline.CastemMainParams(
+    params = castem_workflow.CastemMainParams(
         nelem_x=2,
         nelem_y=2,
         nelem_z=1,

@@ -54,7 +54,7 @@ def test_python_only_disables_castem_controls_and_switching_back_enables_them() 
     assert app.gmsh_checkbox.state == "disabled"
     assert {widget.state for widget in app._castem_mesh_widgets} == {"disabled"}
 
-    app.solver_mode_var.set("python")
+    app.solver_mode_var.set("castem")
     app._refresh_solver_mode_controls()
 
     assert app.gmsh_checkbox.state == "normal"
@@ -183,7 +183,8 @@ def test_deap_toolbar_example_loads_bundled_raw_hdf5_case() -> None:
         app.re_numspa_var.get(),
         app.re_opmin_var.get(),
     ) == ("10", "1", "0.6", "20", "1e-5")
-    assert app.solver_mode_var.get() == "python"
+    # The walls of this crack touch: the example uses the Cast3M workflow.
+    assert app.solver_mode_var.get() == "castem"
     assert app.holes_enabled_var.get() is False
     assert app.notebook.selected is app.input_tab
     assert validated == ["mesh"]

@@ -13,12 +13,12 @@ from configparser import ConfigParser, SectionProxy
 from dataclasses import dataclass
 from pathlib import Path
 
-from dem_crack_mesher.app.castem_pipeline_gui_python_holes import (
+from dem_crack_mesher.app.castem_mesh_run import (
     archive_existing_mesh_outputs,
     existing_mesh_outputs,
     missing_mesh_outputs,
 )
-from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
+from dem_crack_mesher.castem import castem_workflow
 from dem_crack_mesher.characterization import (
     CharacterizationConfig,
     SyntheticConfig,
@@ -39,18 +39,23 @@ from dem_crack_mesher.mesh.chamber_geometry import (
     ChamberParameters,
     patch_chamber_program,
 )
+from dem_crack_mesher.mesh.geometry import (
+    HoleGeometry,
+    detect_hole_rings,
+    normalize_hole_geometry,
+    parse_hole_spec,
+)
 from dem_crack_mesher.mesh.mesh_frame import (
     SUPPORTED_OUTPUT_FRAMES,
     apply_output_frame,
     resolve_output_orientation,
 )
-from dem_crack_mesher.mesh.python_hole_interpolation import (
-    HoleGeometry,
-    build_python_holes_dgibi,
-    detect_hole_rings,
-    generated_program_uses_python_holes,
-    normalize_hole_geometry,
-    parse_hole_spec,
+from dem_crack_mesher.mesh.modes import (
+    CASTEM_WORKFLOW,
+    DEFAULT_MESH_MODE,
+    MESH_MODES,
+    PYTHON_MESHER,
+    normalize_mesh_mode,
 )
 from dem_crack_mesher.mesh.python_volume_mesher import (
     validate_volume_aperture,
@@ -86,7 +91,7 @@ SUPPORTED_OPERATIONS = {
     "characterize_and_mesh",
     "lcl",
 }
-SUPPORTED_MESH_MODES = {"python", "python_only", "reference"}
+SUPPORTED_MESH_MODES = set(MESH_MODES)
 SUPPORTED_FISS_MODELS = {
     "POISEU_BLASIUS",
     "POISEU_COLEBROOK",
@@ -117,9 +122,9 @@ class HeadlessSetup:
     csv_y: Path
     csv_zmin: Path
     csv_zmax: Path
-    params: baseline.CastemMainParams
+    params: castem_workflow.CastemMainParams
     chambers: ChamberParameters
-    fiss: baseline.FissSetup
+    fiss: castem_workflow.FissSetup
     characterization_enabled: bool
     characterization_output: Path
     characterization: CharacterizationConfig
@@ -155,12 +160,12 @@ def _required(section, key: str) -> str:
 
 
 def _number(section, key: str) -> float:
-    return baseline.parse_float(_required(section, key))
+    return castem_workflow.parse_float(_required(section, key))
 
 
 def _optional_number(section, key: str) -> float | None:
     value = section.get(key, fallback="").strip()
-    return baseline.parse_float(value) if value else None
+    return castem_workflow.parse_float(value) if value else None
 
 
 def _optional_bounding_box(section, key: str = "bounding_box") -> tuple[float, ...] | None:
@@ -172,7 +177,7 @@ def _optional_bounding_box(section, key: str = "bounding_box") -> tuple[float, .
         raise ValueError(
             "surface bounding_box must contain Xmin, Xmax, Ymin, Ymax, Zmin, Zmax"
         )
-    return tuple(baseline.parse_float(part) for part in parts)
+    return tuple(castem_workflow.parse_float(part) for part in parts)
 
 
 def _vector(section, key: str, fallback: str) -> tuple[float, float, float]:
@@ -183,7 +188,7 @@ def _vector(section, key: str, fallback: str) -> tuple[float, float, float]:
     ]
     if len(parts) != 3:
         raise ValueError(f"{key} must contain three comma- or space-separated components.")
-    return tuple(baseline.parse_float(part) for part in parts)
+    return tuple(castem_workflow.parse_float(part) for part in parts)
 
 
 def _formats(section) -> tuple[str, ...]:
@@ -202,7 +207,7 @@ def _operation_uses_fiss(operation: str) -> bool:
     return operation in {"fiss", "both", "mesh_and_fiss"}
 
 
-def _build_fiss(section) -> baseline.FissSetup:
+def _build_fiss(section) -> castem_workflow.FissSetup:
     model = section.get("model", "POISEU_GELAIN_2012").strip().upper()
     p_mode = section.get("pressure_mode", "range").strip().lower()
     t_mode = section.get("temperature_mode", "range").strip().lower()
@@ -243,7 +248,7 @@ def _build_fiss(section) -> baseline.FissSetup:
         t_fin = _number(section, "temperature_end")
         t_step = _number(section, "temperature_step")
 
-    return baseline.FissSetup(
+    return castem_workflow.FissSetup(
         model=model,
         gas=section.get("gas", "PARF").strip().upper(),
         cond=section.get("condensation", "MASS").strip().upper(),
@@ -349,7 +354,7 @@ def load_setup(path: Path, *, surface_mode_override: str | None = None) -> Headl
             deap_grid_resolution=dataset_naming.numspa,
             deap_opening_threshold=dataset_naming.opmin,
             deap_orientation=surface_section.get("orientation", "ZX").strip().upper(),
-            deap_magnification=baseline.parse_float(
+            deap_magnification=castem_workflow.parse_float(
                 surface_section.get("magnification", "1.0")
             ),
             deap_bounding_box=_optional_bounding_box(surface_section),
@@ -369,20 +374,20 @@ def load_setup(path: Path, *, surface_mode_override: str | None = None) -> Headl
             points_y=surface_section.getint("points_y", fallback=50),
             size_x=_number(surface_section, "size_x"),
             size_y=_number(surface_section, "size_y"),
-            center_x=baseline.parse_float(surface_section.get("center_x", "0.0")),
-            center_y=baseline.parse_float(surface_section.get("center_y", "0.0")),
+            center_x=castem_workflow.parse_float(surface_section.get("center_x", "0.0")),
+            center_y=castem_workflow.parse_float(surface_section.get("center_y", "0.0")),
             hurst_exponent=_optional_number(surface_section, "hurst_exponent"),
             fractal_dimension=_optional_number(surface_section, "fractal_dimension"),
             hurst_exponent_x=_optional_number(surface_section, "hurst_exponent_x"),
             hurst_exponent_y=_optional_number(surface_section, "hurst_exponent_y"),
-            rms_height=baseline.parse_float(surface_section.get("rms_height", "5e-5")),
+            rms_height=castem_workflow.parse_float(surface_section.get("rms_height", "5e-5")),
             lower_wall_rms=_optional_number(surface_section, "lower_wall_rms"),
             upper_wall_rms=_optional_number(surface_section, "upper_wall_rms"),
-            mean_aperture=baseline.parse_float(surface_section.get("mean_aperture", "2e-4")),
-            minimum_aperture=baseline.parse_float(
+            mean_aperture=castem_workflow.parse_float(surface_section.get("mean_aperture", "2e-4")),
+            minimum_aperture=castem_workflow.parse_float(
                 surface_section.get("minimum_aperture", "1e-12")
             ),
-            wall_correlation=baseline.parse_float(
+            wall_correlation=castem_workflow.parse_float(
                 surface_section.get("wall_correlation", "1.0")
             ),
             rolloff_wavelength_x=_optional_number(
@@ -394,12 +399,12 @@ def load_setup(path: Path, *, surface_mode_override: str | None = None) -> Headl
             height_distribution=surface_section.get(
                 "height_distribution", "gaussian"
             ),
-            lognormal_shape=baseline.parse_float(
+            lognormal_shape=castem_workflow.parse_float(
                 surface_section.get("lognormal_shape", "0.75")
             ),
             random_seed=surface_section.getint("random_seed", fallback=20260721),
-            constant_zmin=baseline.parse_float(surface_section.get("constant_zmin", "0.0")),
-            constant_zmax=baseline.parse_float(surface_section.get("constant_zmax", "2e-4")),
+            constant_zmin=castem_workflow.parse_float(surface_section.get("constant_zmin", "0.0")),
+            constant_zmax=castem_workflow.parse_float(surface_section.get("constant_zmax", "2e-4")),
         )
 
     holes: list[tuple[int, HoleGeometry]] = []
@@ -411,7 +416,7 @@ def load_setup(path: Path, *, surface_mode_override: str | None = None) -> Headl
         holes.append((hole_index, parse_hole_spec(value, hole_index)))
     holes.sort(key=lambda item: item[0])
 
-    params = baseline.CastemMainParams(
+    params = castem_workflow.CastemMainParams(
         re_ti=dataset_naming.ti,
         re_crpa=dataset_naming.crpa,
         re_smfa=dataset_naming.smfa,
@@ -429,7 +434,7 @@ def load_setup(path: Path, *, surface_mode_override: str | None = None) -> Headl
         opti_stl=int(mesh.getboolean("export_stl")),
         holes_enabled=holes_section.getboolean("enabled"),
         holes=[
-            baseline.Hole(hole.cx, hole.cy, hole.selection_radius)
+            castem_workflow.Hole(hole.cx, hole.cy, hole.selection_radius)
             for _index, hole in holes
         ],
     )
@@ -442,13 +447,13 @@ def load_setup(path: Path, *, surface_mode_override: str | None = None) -> Headl
     else:
         chambers = ChamberParameters(
             enabled=chambers_section.getboolean("enabled", fallback=False),
-            height=baseline.parse_float(
+            height=castem_workflow.parse_float(
                 chambers_section.get("height", "0.20")
             ),
-            inlet_length=baseline.parse_float(
+            inlet_length=castem_workflow.parse_float(
                 chambers_section.get("inlet_length", "0.20")
             ),
-            outlet_length=baseline.parse_float(
+            outlet_length=castem_workflow.parse_float(
                 chambers_section.get("outlet_length", "0.20")
             ),
             inlet_height_elements=chambers_section.getint(
@@ -463,16 +468,16 @@ def load_setup(path: Path, *, surface_mode_override: str | None = None) -> Headl
             outlet_length_elements=chambers_section.getint(
                 "outlet_length_elements", fallback=10
             ),
-            inlet_height_ratio=baseline.parse_float(
+            inlet_height_ratio=castem_workflow.parse_float(
                 chambers_section.get("inlet_height_ratio", "5.0")
             ),
-            outlet_height_ratio=baseline.parse_float(
+            outlet_height_ratio=castem_workflow.parse_float(
                 chambers_section.get("outlet_height_ratio", "5.0")
             ),
-            inlet_length_ratio=baseline.parse_float(
+            inlet_length_ratio=castem_workflow.parse_float(
                 chambers_section.get("inlet_length_ratio", "5.0")
             ),
-            outlet_length_ratio=baseline.parse_float(
+            outlet_length_ratio=castem_workflow.parse_float(
                 chambers_section.get("outlet_length_ratio", "5.0")
             ),
         )
@@ -509,7 +514,7 @@ def load_setup(path: Path, *, surface_mode_override: str | None = None) -> Headl
                 "custom_tortuosity_vector",
                 "1, 1, 0",
             ),
-            aperture_cutoff=baseline.parse_float(
+            aperture_cutoff=castem_workflow.parse_float(
                 characterization_section.get("aperture_cutoff", "1e-12")
             ),
             allow_negative_aperture=characterization_section.getboolean(
@@ -519,13 +524,13 @@ def load_setup(path: Path, *, surface_mode_override: str | None = None) -> Headl
                 "interpolate_missing", fallback=False
             ),
             length_unit=characterization_section.get("length_unit", "m"),
-            normal_smoothing_sigma=baseline.parse_float(
+            normal_smoothing_sigma=castem_workflow.parse_float(
                 characterization_section.get("normal_smoothing_sigma", "0")
             ),
             hurst_min_lag=characterization_section.getint(
                 "hurst_min_lag", fallback=1
             ),
-            hurst_max_scale_fraction=baseline.parse_float(
+            hurst_max_scale_fraction=castem_workflow.parse_float(
                 characterization_section.get("hurst_max_scale_fraction", "0.25")
             ),
             hurst_bootstrap_samples=characterization_section.getint(
@@ -566,24 +571,28 @@ def load_setup(path: Path, *, surface_mode_override: str | None = None) -> Headl
             hurst_y=_number(section, "hurst_y"),
             correlation_length_x=_optional_number(section, "correlation_length_x"),
             correlation_length_y=_optional_number(section, "correlation_length_y"),
-            minimum_aperture=baseline.parse_float(
+            minimum_aperture=castem_workflow.parse_float(
                 section.get("minimum_aperture", "0")
             ),
             maximum_aperture=_optional_number(section, "maximum_aperture"),
-            contact_fraction=baseline.parse_float(
+            contact_fraction=castem_workflow.parse_float(
                 section.get("contact_fraction", "0")
             ),
             positive_aperture=section.getboolean(
                 "positive_aperture", fallback=True
             ),
             mean_plane_slopes=(
-                baseline.parse_float(section.get("mean_plane_slope_x", "0")),
-                baseline.parse_float(section.get("mean_plane_slope_y", "0")),
+                castem_workflow.parse_float(section.get("mean_plane_slope_x", "0")),
+                castem_workflow.parse_float(section.get("mean_plane_slope_y", "0")),
             ),
             random_seed=section.getint("random_seed", fallback=20260723),
             realizations=section.getint("realizations", fallback=1),
         )
         synthetic.validated()
+
+    mesh_mode, mesh_mode_note = normalize_mesh_mode(mesh.get("mode", DEFAULT_MESH_MODE))
+    if mesh_mode_note:
+        print(f"NOTE ({config_path.name}): {mesh_mode_note}")
 
     return HeadlessSetup(
         config_path=config_path,
@@ -591,7 +600,7 @@ def load_setup(path: Path, *, surface_mode_override: str | None = None) -> Headl
         castem_version=run.get("castem_version", "25").strip(),
         workdir=workdir,
         archive_existing=run.getboolean("archive_existing_outputs", fallback=True),
-        mesh_mode=mesh.get("mode", "python").strip().lower(),
+        mesh_mode=mesh_mode,
         merge_bdfs=mesh.getboolean("merge_bdfs", fallback=True),
         open_gmsh=mesh.getboolean("open_gmsh", fallback=False),
         output_frame=mesh.get("output_frame", "deap").strip().lower(),
@@ -639,7 +648,7 @@ def _build_lcl(parser: ConfigParser, operation: str, castem_version: str) -> LCL
     return lcl_settings_from_mapping(section)
 
 
-def _validate_fiss(fiss: baseline.FissSetup) -> None:
+def _validate_fiss(fiss: castem_workflow.FissSetup) -> None:
     if fiss.model not in SUPPORTED_FISS_MODELS:
         raise ValueError(f"Unsupported FISS model: {fiss.model}")
     if fiss.gas not in {"PARF", "REEL"}:
@@ -668,15 +677,15 @@ def validate_setup(
             "characterize_and_mesh, or lcl."
         )
     if setup.mesh_mode not in SUPPORTED_MESH_MODES:
-        raise ValueError("mesh mode must be python_only, python, or reference.")
+        raise ValueError(f"mesh mode must be {PYTHON_MESHER} or {CASTEM_WORKFLOW}.")
     setup.chambers.validated()
     if (
         setup.chambers.enabled
         and _operation_uses_mesh(setup.operation)
-        and setup.mesh_mode not in {"python", "python_only"}
+        and setup.mesh_mode != PYTHON_MESHER
     ):
         raise ValueError(
-            "Enabled chambers require mesh mode = python_only or python."
+            "Enabled chambers require mesh mode = python_only."
         )
     surface_grid = surface_grid or build_surface_grid(setup.surface_source)
     if setup.mesh_mode == "python_only" and _operation_uses_mesh(setup.operation):
@@ -726,12 +735,12 @@ def validate_setup(
         normalize_hole_geometry(hole, index)
         for index, hole in enumerate(getattr(p, "hole_shapes", p.holes), start=1)
     )
-    if p.holes_enabled and setup.mesh_mode == "reference" and any(
+    if p.holes_enabled and setup.mesh_mode == CASTEM_WORKFLOW and any(
         hole.shape != "circle" for hole in geometries
     ):
         raise ValueError(
             "Rectangle, triangle, and regular-polygon holes require "
-            "mesh mode = python_only or python."
+            "mesh mode = python_only."
         )
     if (
         p.holes_enabled
@@ -743,7 +752,7 @@ def validate_setup(
     points_per_hole: tuple[int, ...] = ()
     if (
         p.holes_enabled
-        and setup.mesh_mode in {"python", "python_only"}
+        and setup.mesh_mode == PYTHON_MESHER
         and _operation_uses_mesh(setup.operation)
     ):
         rings = detect_hole_rings(
@@ -782,7 +791,7 @@ def validate_setup(
     return points_per_hole
 
 
-def _csv_names(p: baseline.CastemMainParams) -> dict[str, str]:
+def _csv_names(p: castem_workflow.CastemMainParams) -> dict[str, str]:
     stem = f"ti{p.re_ti}_crpa{p.re_crpa}_smfa{p.re_smfa_int}_numsp{p.re_numspa}_opmin{p.re_opmin_int}"
     return {
         "x": f"xrange_{stem}.csv",
@@ -800,7 +809,7 @@ def _copy_csv_inputs(setup: HeadlessSetup, destination: Path) -> None:
         (setup.csv_zmin, names["zmin"]),
         (setup.csv_zmax, names["zmax"]),
     ):
-        baseline.safe_copy(source, destination / name)
+        castem_workflow.safe_copy(source, destination / name)
 
 
 def _materialize_surface_inputs(
@@ -849,15 +858,15 @@ def _run_castem(executable: Path, dgibi: Path, cwd: Path, log_path: Path) -> tup
         return process.wait(), time.perf_counter() - started
 
 
-def _combined_name(p: baseline.CastemMainParams) -> str:
+def _combined_name(p: castem_workflow.CastemMainParams) -> str:
     return (
         f"combined_ti{p.re_ti}_crpa{p.re_crpa}_smfa{p.re_smfa_int}_"
         f"numsp{p.re_numspa}_opmin{p.re_opmin_int}.bdf"
     )
 
 
-def _patch_mesh_program(template: str, params: baseline.CastemMainParams) -> str:
-    program = baseline.patch_dgibi_main_program(template, params)
+def _patch_mesh_program(template: str, params: castem_workflow.CastemMainParams) -> str:
+    program = castem_workflow.patch_dgibi_main_program(template, params)
     program = patch_chamber_program(program, getattr(params, "chambers", ChamberParameters()))
     if params.opti_stl:
         program = comment_native_stl_export(program)
@@ -887,7 +896,6 @@ def run_mesh(
     _copy_csv_inputs(setup, workdir)
 
     python_result = None
-    hole_meshes = None
     dgibi: Path | None = None
     if setup.mesh_mode == "python_only":
         python_result = write_python_mesh_outputs(
@@ -908,29 +916,8 @@ def run_mesh(
         if setup.mesh_template is None:
             raise RuntimeError("A mesh DGIBI template is required for this mesh mode.")
         template = setup.mesh_template.read_text(encoding="utf-8", errors="ignore")
-        if setup.mesh_mode == "python" and setup.params.holes_enabled:
-            program, hole_meshes = build_python_holes_dgibi(
-                template,
-                setup.params,
-                setup.csv_x,
-                setup.csv_y,
-                setup.csv_zmin,
-                setup.csv_zmax,
-                _patch_mesh_program,
-                hole_mesh_directory=workdir,
-            )
-            if hole_meshes is None or not generated_program_uses_python_holes(program):
-                raise RuntimeError(
-                    "The conformal Python-hole DGIBI was not generated correctly."
-                )
-            mode_suffix = (
-                "_chambers_python_holes"
-                if setup.chambers.enabled
-                else "_python_holes"
-            )
-        else:
-            program = _patch_mesh_program(template, setup.params)
-            mode_suffix = "_chambers" if setup.chambers.enabled else "_reference"
+        program = _patch_mesh_program(template, setup.params)
+        mode_suffix = "_chambers" if setup.chambers.enabled else "_castem"
 
         p = setup.params
         dgibi = workdir / (
@@ -960,7 +947,7 @@ def run_mesh(
             )
         if setup.merge_bdfs:
             combined = merge_bdfs_compatible(
-                baseline,
+                castem_workflow,
                 workdir,
                 lambda message: print(message, end=""),
             )
@@ -1008,8 +995,6 @@ def run_mesh(
     points_per_hole = (
         python_result.mesh.topology.points_per_hole
         if python_result is not None
-        else hole_meshes.points_per_hole
-        if hole_meshes is not None
         else ()
     )
     python_details = (
@@ -1107,8 +1092,8 @@ def run_fiss(
     if setup.fiss_template is None:
         raise RuntimeError("A FISS DGIBI template is required for a FISS run.")
     template = setup.fiss_template.read_text(encoding="utf-8", errors="ignore")
-    program = baseline.patch_dgibi_main_program(template, setup.params)
-    program = baseline.App._patch_fiss_vars(None, program, setup.fiss)
+    program = castem_workflow.patch_dgibi_main_program(template, setup.params)
+    program = castem_workflow.App._patch_fiss_vars(None, program, setup.fiss)
     p = setup.params
     dgibi = calculation / (
         f"{setup.fiss_template.stem}_{setup.fiss.model}_ti{p.re_ti}_crpa{p.re_crpa}_"

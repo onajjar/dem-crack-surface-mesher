@@ -1,14 +1,9 @@
-"""Vectorized Python generation of inflated Cast3M hole fills.
+"""Crack-surface grids and hole shapes used by the Python mesher.
 
-The baseline Cast3M program creates hole fills at ``z = 0`` and then
-interpolates/displaces every node in three full surface meshes.  For dense
-meshes that pass dominates runtime.  This module mirrors the hole-boundary
-detection, builds every radially inflated fill node and ``CQUAD4`` in NumPy,
-writes three small NASTRAN BDF files, and patches a derived DGIBI so Cast3M
-loads each complete mesh with ``LIRE 'NAS'``.
-
-The immutable baseline files are intentionally not modified.  The optimized
-path is opt-in and only applies when holes are enabled.
+Loading the fitted surface CSV files, interpolating a surface at new points,
+hole shapes (circle, rectangle, triangle, regular polygon) and the rings of
+boundary points around them, radial layer grading, and the NASTRAN number
+format shared by the BDF writers.
 """
 
 from __future__ import annotations
@@ -19,9 +14,6 @@ from pathlib import Path
 from typing import Sequence
 
 import numpy as np
-
-MAIN_HOLE_BLOCK_START = "* Correct the z coordinates for the filling elements based on the original point clouds"
-MAIN_HOLE_BLOCK_END = "* Remove duplicated nodes\nELIM surf_zmin re_tol ;"
 
 
 @dataclass(frozen=True)
@@ -63,28 +55,6 @@ class HoleRing:
 
 # Backwards-compatible public name retained for callers written for circles.
 CircleRing = HoleRing
-
-
-@dataclass(frozen=True)
-class SurfaceFillMesh:
-    """One complete hole-fill surface ready for NASTRAN serialization."""
-
-    points: np.ndarray
-    quads: np.ndarray
-
-
-@dataclass(frozen=True)
-class HoleFillMeshSet:
-    """Three generated surface meshes plus reproducibility metadata."""
-
-    min_path: Path
-    max_path: Path
-    mean_path: Path
-    min_mesh: SurfaceFillMesh
-    max_mesh: SurfaceFillMesh
-    mean_mesh: SurfaceFillMesh
-    points_per_hole: tuple[int, ...]
-    radial_fractions: np.ndarray
 
 
 def _load_matrix(path: Path) -> np.ndarray:
@@ -466,7 +436,7 @@ def detect_hole_rings(
         zip(normalized_holes, candidates, strict=True), start=1
     ):
         cx, cy = geometry.cx, geometry.cy
-        # ``ELIM (po_rec_hi ET SURF1)`` in the baseline merges coincident
+        # ``ELIM (po_rec_hi ET SURF1)`` in the Cast3M workflow merges coincident
         # Cast3M point objects.  It does not subtract the outer contour from
         # ``po_rec_hi``.  Retaining every unique candidate therefore mirrors
         # the following ``UNIQ po_rec_hi`` operation.
@@ -682,51 +652,6 @@ def radial_layer_fractions(num_layers: int, inflation_factor: float) -> np.ndarr
     return fractions
 
 
-def _build_surface_fill_mesh(
-    x: np.ndarray,
-    y: np.ndarray,
-    z: np.ndarray,
-    rings: Sequence[HoleRing],
-    fractions: np.ndarray,
-) -> SurfaceFillMesh:
-    point_blocks: list[np.ndarray] = []
-    quad_blocks: list[np.ndarray] = []
-    point_offset = 0
-    num_layers = len(fractions) - 1
-
-    for ring in rings:
-        outer = ring.outer_xy[np.newaxis, :, :]
-        inner = ring.xy[np.newaxis, :, :]
-        weights = fractions[:, np.newaxis, np.newaxis]
-        layer_xy = (1.0 - weights) * outer + weights * inner
-        flat_xy = layer_xy.reshape(-1, 2)
-        flat_z = interpolate_surface(x, y, z, flat_xy)
-        point_blocks.append(np.column_stack((flat_xy, flat_z)))
-
-        points_per_ring = len(ring.xy)
-        angular = np.arange(points_per_ring, dtype=int)
-        angular_next = (angular + 1) % points_per_ring
-        for layer in range(num_layers):
-            outer_start = point_offset + layer * points_per_ring
-            inner_start = point_offset + (layer + 1) * points_per_ring
-            quad_blocks.append(
-                np.column_stack(
-                    (
-                        outer_start + angular,
-                        outer_start + angular_next,
-                        inner_start + angular_next,
-                        inner_start + angular,
-                    )
-                )
-            )
-        point_offset += (num_layers + 1) * points_per_ring
-
-    return SurfaceFillMesh(
-        points=np.vstack(point_blocks),
-        quads=np.vstack(quad_blocks).astype(int, copy=False),
-    )
-
-
 def _nastran_float(value: float) -> str:
     """16-character NASTRAN large-field real with the most digits that fit.
 
@@ -749,217 +674,3 @@ def _nastran_float(value: float) -> str:
     return field
 
 
-def validate_surface_fill_mesh(mesh: SurfaceFillMesh) -> None:
-    """Reject non-finite, degenerate, or inconsistently oriented fill quads."""
-
-    if mesh.points.ndim != 2 or mesh.points.shape[1] != 3:
-        raise ValueError("Hole-fill points must be an N-by-3 array.")
-    if mesh.quads.ndim != 2 or mesh.quads.shape[1] != 4:
-        raise ValueError("Hole-fill elements must be an M-by-4 array.")
-    if not np.isfinite(mesh.points).all():
-        raise ValueError("Hole-fill mesh contains non-finite coordinates.")
-    if mesh.quads.size == 0 or mesh.quads.min() < 0 or mesh.quads.max() >= len(mesh.points):
-        raise ValueError("Hole-fill mesh connectivity is empty or out of bounds.")
-    quad_xy = mesh.points[mesh.quads, :2]
-    x_coord = quad_xy[:, :, 0]
-    y_coord = quad_xy[:, :, 1]
-    signed_area = 0.5 * np.sum(
-        x_coord * np.roll(y_coord, -1, axis=1)
-        - y_coord * np.roll(x_coord, -1, axis=1),
-        axis=1,
-    )
-    area_scale = max(float(np.ptp(mesh.points[:, 0]) * np.ptp(mesh.points[:, 1])), 1.0)
-    area_tolerance = np.finfo(float).eps * area_scale * 32.0
-    if np.any(np.abs(signed_area) <= area_tolerance):
-        raise ValueError("Hole-fill mesh contains a zero-area or degenerate quadrilateral.")
-    if np.any(signed_area > 0.0) and np.any(signed_area < 0.0):
-        raise ValueError("Hole-fill mesh contains inconsistently oriented quadrilaterals.")
-    incoming = quad_xy - np.roll(quad_xy, 1, axis=1)
-    outgoing = np.roll(quad_xy, -1, axis=1) - quad_xy
-    corner_jacobians = (
-        incoming[:, :, 0] * outgoing[:, :, 1]
-        - incoming[:, :, 1] * outgoing[:, :, 0]
-    )
-    orientation = np.sign(signed_area)[:, np.newaxis]
-    if np.any(corner_jacobians * orientation <= area_tolerance):
-        raise ValueError(
-            "Hole-fill mesh contains a concave, folded, or locally degenerate quadrilateral."
-        )
-
-
-def write_nastran_surface(path: Path, mesh: SurfaceFillMesh) -> None:
-    """Write a minimal double-precision GRID/CQUAD4 Bulk Data surface."""
-
-    validate_surface_fill_mesh(mesh)
-    lines = ["BEGIN BULK\n", "MAT1           12.10E+117.85E+030.30    \n"]
-    for node_id, (px, py, pz) in enumerate(mesh.points, start=1):
-        lines.append(
-            f"{'GRID*':<8}{node_id:>16}{0:>16}"
-            f"{_nastran_float(float(px))}{_nastran_float(float(py))}{'*':<8}\n"
-        )
-        lines.append(f"{'*':<8}{_nastran_float(float(pz))}\n")
-    for element_id, nodes in enumerate(mesh.quads, start=1):
-        n1, n2, n3, n4 = (int(node) + 1 for node in nodes)
-        lines.append(
-            f"{'CQUAD4':<8}{element_id:>8}{1:>8}{n1:>8}{n2:>8}{n3:>8}{n4:>8}\n"
-        )
-    lines.append("ENDDATA\n")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("".join(lines), encoding="ascii", newline="\n")
-
-
-def prepare_hole_fill_meshes(
-    csv_x: Path,
-    csv_y: Path,
-    csv_zmin: Path,
-    csv_zmax: Path,
-    holes: Sequence[object],
-    output_directory: Path,
-    *,
-    num_layers: int,
-    inflation_factor: float,
-    nelem_x: int = 1,
-    nelem_y: int = 1,
-    tolerance: float = 1.0e-10,
-) -> HoleFillMeshSet:
-    """Generate and write complete min/max/mean inflated hole-fill meshes."""
-
-    x, y, zmin, zmax = load_surface_csvs(csv_x, csv_y, csv_zmin, csv_zmax)
-    rings = detect_hole_rings(
-        x,
-        y,
-        holes,
-        tolerance=tolerance,
-        nelem_x=nelem_x,
-        nelem_y=nelem_y,
-    )
-    fractions = radial_layer_fractions(num_layers, inflation_factor)
-    zmean = 0.5 * (zmin + zmax)
-    min_mesh = _build_surface_fill_mesh(x, y, zmin, rings, fractions)
-    max_mesh = _build_surface_fill_mesh(x, y, zmax, rings, fractions)
-    mean_mesh = _build_surface_fill_mesh(x, y, zmean, rings, fractions)
-
-    output_directory = Path(output_directory)
-    min_path = output_directory / "python_hole_fill_min.bdf"
-    max_path = output_directory / "python_hole_fill_max.bdf"
-    mean_path = output_directory / "python_hole_fill_mean.bdf"
-    write_nastran_surface(min_path, min_mesh)
-    write_nastran_surface(max_path, max_mesh)
-    write_nastran_surface(mean_path, mean_mesh)
-    return HoleFillMeshSet(
-        min_path=min_path,
-        max_path=max_path,
-        mean_path=mean_path,
-        min_mesh=min_mesh,
-        max_mesh=max_mesh,
-        mean_mesh=mean_mesh,
-        points_per_hole=tuple(len(ring.xy) for ring in rings),
-        radial_fractions=fractions,
-    )
-
-
-def _nastran_mesh_reader(label: str, filename: str) -> tuple[str, ...]:
-    return (
-        f"    py_tab_{label} = LIRE 'NAS' '{filename}' ;",
-        f"    py_ind_{label} = INDE (py_tab_{label} . 'MAILLAGES') ;",
-        f"    fil_hi_{label} = VIDE 'MAILLAGE' ;",
-        f"    REPETER py_bou_{label} (DIME py_ind_{label}) ;",
-        f"        py_i_{label} = &py_bou_{label} ;",
-        f"        fil_hi_{label} = fil_hi_{label} ET (py_tab_{label} . 'MAILLAGES' . (py_ind_{label} . py_i_{label})) ;",
-        f"    FIN py_bou_{label} ;",
-        f"    ELIM fil_hi_{label} re_tol ;",
-    )
-
-
-def replace_hole_interpolation_block(
-    template_text: str, mesh_files: HoleFillMeshSet
-) -> str:
-    """Replace full-mesh interpolation with three bulk NASTRAN mesh reads."""
-
-    if template_text.count(MAIN_HOLE_BLOCK_START) != 1 or template_text.count(MAIN_HOLE_BLOCK_END) != 1:
-        raise ValueError(
-            "The selected DGIBI must contain exactly one recognized baseline hole interpolation block."
-        )
-    start = template_text.find(MAIN_HOLE_BLOCK_START)
-    end = template_text.find(MAIN_HOLE_BLOCK_END, start)
-    if start < 0 or end < 0:
-        raise ValueError(
-            "The selected DGIBI does not contain the expected baseline hole interpolation block."
-        )
-    replacement_lines = [
-        "* Python-side hole interpolation: retain one comparison surface for OPEN_CHAMP.",
-        "surf_zmin_comp tab_hole_comp = CR_SURF co_po_x co_po_y co_po_zmin nelem_x nelem_y re_tol (PROG) (PROG) (PROG) ;",
-        "",
-        "* Bulk-load complete inflated hole-fill meshes generated in Python.",
-        "SI (NON (EGA (DIME re_cr) 0)) ;",
-    ]
-    replacement_lines.extend(_nastran_mesh_reader("min", mesh_files.min_path.name))
-    replacement_lines.extend(_nastran_mesh_reader("max", mesh_files.max_path.name))
-    replacement_lines.extend(_nastran_mesh_reader("mean", mesh_files.mean_path.name))
-    replacement_lines.extend(
-        (
-            "    surf_zmin = surf_zmin ET fil_hi_min ;",
-            "    surf_zmax = surf_zmax ET fil_hi_max ;",
-            "    surf_zmean = surf_zmean ET fil_hi_mean ;",
-            "    ELIM surf_zmin re_tol ;",
-            "    ELIM surf_zmax re_tol ;",
-            "    ELIM surf_zmean re_tol ;",
-            "FINSI ;",
-            "",
-        )
-    )
-    replacement = "\n".join(replacement_lines)
-    return template_text[:start] + replacement + template_text[end:]
-
-
-def build_python_holes_dgibi(
-    template_text: str,
-    params: object,
-    csv_x: Path,
-    csv_y: Path,
-    csv_zmin: Path,
-    csv_zmax: Path,
-    patch_main_program,
-    *,
-    hole_mesh_directory: Path | None = None,
-) -> tuple[str, HoleFillMeshSet | None]:
-    """Patch parameters and generate bulk-readable inflated hole-fill meshes.
-
-    ``patch_main_program`` is passed by the GUI wrapper so this module remains
-    independent from the immutable baseline GUI module.
-    """
-
-    patched = patch_main_program(template_text, params)
-    if not getattr(params, "holes_enabled", False) or not getattr(params, "holes", None):
-        return patched, None
-    if hole_mesh_directory is None:
-        raise ValueError("hole_mesh_directory is required when holes are enabled.")
-    mesh_files = prepare_hole_fill_meshes(
-        csv_x,
-        csv_y,
-        csv_zmin,
-        csv_zmax,
-        getattr(params, "hole_shapes", getattr(params, "holes")),
-        hole_mesh_directory,
-        num_layers=int(getattr(params, "num_el_fill")),
-        inflation_factor=float(getattr(params, "re_fact_hole")),
-        nelem_x=int(getattr(params, "nelem_x")),
-        nelem_y=int(getattr(params, "nelem_y")),
-        tolerance=float(getattr(params, "re_tol", 1.0e-10)),
-    )
-    if generated_program_uses_python_holes(patched):
-        return patched, mesh_files
-    return replace_hole_interpolation_block(patched, mesh_files), mesh_files
-
-
-def generated_program_uses_python_holes(program_text: str) -> bool:
-    """Return whether a generated program removed the costly calls."""
-
-    return (
-        "Bulk-load complete inflated hole-fill meshes generated in Python" in program_text
-        and "INT_COMP surf_zmin_comp" not in program_text
-        and "DISPLACE surf_zmin" not in program_text
-        and "REGL (-1*num_el_fill)" not in program_text
-        and "LIRE 'NAS' 'python_hole_fill_min.bdf'" in program_text
-        and "py_min_h1_p1 = POIN" not in program_text
-    )

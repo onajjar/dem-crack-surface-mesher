@@ -1,8 +1,8 @@
 # Generated surface examples
 
-These configurations generate the four matrices expected by the preserved
-Cast3M programs, then use the same conformal hole and volume-meshing pipeline
-as CSV input.
+These configurations generate the four matrices expected by the Cast3M
+workflow (formerly T13), then use the same conformal hole and volume-meshing pipeline
+as CSV input. All of them use `mode = python_only` (the Python mesher, the reference).
 
 | Example | Surface definition |
 |---|---|
@@ -38,7 +38,7 @@ volume and are rejected before Cast3M starts.
 
 ## Recorded real-run checks
 
-The legacy Hurst and constant examples were run with Cast3M 25. Both returned `0` at
+The legacy Hurst and constant examples were run with Cast3M 25 in the former bulk-holes mode (Cast3M volume with Python hole fills), which has been removed. Both returned `0` at
 error level `0`, created the combined BDF, and produced 5,180 HEXA8 cells. The
 circle and rectangle interfaces were respectively `28=28` and `32=32`, with no
 residual square/fill seams. All 5,180 center and 41,440 corner Jacobians were
@@ -55,10 +55,10 @@ Cast3M also printed its existing signalling `IEEE_INVALID_FLAG` notice after
 normal completion. The recorded topology and Jacobian checks do not establish
 full mesh quality or suitability for a specific CFD solver.
 
-The advanced example was also run through the source-free `python_only`
-backend. It generated 21,444 nodes and 13,870 HEXA8 cells, matched the circle
+The advanced example was also run through the Python mesher
+(`python_only`). It generated 21,444 nodes and 13,870 HEXA8 cells, matched the circle
 and rectangle interfaces at `44=44` and `52=52`, and checked all eight Gauss
 points per cell. No nonpositive Jacobian was found and the minimum scaled
 Jacobian was `0.580399`. The realized opening varied from about
-`1.05865e-4` to `2.99753e-4`. This current Python-only evidence is separate
+`1.05865e-4` to `2.99753e-4`. This Python mesher evidence is separate
 from the historical Cast3M evidence above.

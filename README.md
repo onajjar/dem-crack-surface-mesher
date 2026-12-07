@@ -12,8 +12,9 @@ proxies; converts the same
 surface into Cast3M meshes; prepares a combined NASTRAN BDF for downstream CFD
 import; and optionally evaluates crack flow with Cast3M's `FISS` operator.
 
-> **Baseline status:** `v0.1.0-baseline` preserves the historical T13 program.
-> `dem_crack_mesher/baseline/castem_pipeline_gui_t13.py` and the files listed in `BASELINE_SHA256SUMS`
+> **Baseline status:** `v0.1.0-baseline` preserves the original Cast3M program
+> (formerly T13, now called the Cast3M workflow).
+> `dem_crack_mesher/castem/castem_workflow.py` and the files listed in `BASELINE_SHA256SUMS`
 > remain byte-for-byte protected; current additions are isolated in the
 > scientific launcher, supporting modules, and explicitly additive sources.
 
@@ -28,18 +29,18 @@ python dem_crack_mesher.py --help     # list the other commands
 
 The other commands run an INI configuration without a window (`headless`),
 the LCL flow solver (`lcl-flow`), OpenFOAM export and runs (`openfoam-export`,
-`openfoam-run`), DEAP fitting (`deap-fit`) and the original T13 GUI
-(`baseline-gui`). The code is grouped by topic:
+`openfoam-run`), DEAP fitting (`deap-fit`) and the Cast3M workflow GUI
+(`castem-gui`). The code is grouped by topic:
 
 | Folder | What is in it |
 |---|---|
 | `dem_crack_mesher/app/` | the Workbench window and its tabs, and the headless INI runner |
 | `dem_crack_mesher/surface/` | crack surfaces: DEAP fitting, MATLAB-compatible arithmetic, CSV and synthetic sources |
-| `dem_crack_mesher/mesh/` | volume meshes: Python HEXA8 mesher, hole fills, chambers, STL and BDF output |
+| `dem_crack_mesher/mesh/` | volume meshes: the Python HEXA8 mesher (the reference), surface geometry and holes, chambers, STL and BDF output |
 | `dem_crack_mesher/flow/` | flow through the crack: LCL solver and its Cast3M backend, OpenFOAM export and runs |
 | `dem_crack_mesher/characterization/` | aperture, roughness, wavelet and flow statistics of a surface |
 | `dem_crack_mesher/runtime/` | finding Cast3M and OpenFOAM on Windows, Linux and WSL |
-| `dem_crack_mesher/baseline/` | the original T13 GUI and its icon, byte-for-byte unchanged |
+| `dem_crack_mesher/castem/` | the Cast3M workflow and its icon, byte-for-byte unchanged |
 | `source_codes/` | Cast3M decks (GIBIANE) and the FISS operator source |
 | `examples/` | ready-to-run INI configurations with inputs and reference outputs |
 | `docs/` | one guide per topic ([index](docs/README.md)), and the validation evidence |
@@ -170,8 +171,9 @@ Both platform versions pass native Windows/Linux CI on Python 3.10 and 3.13.
 
 See the [assessment, figures and reproducible evidence](docs/validation/matlab-parity-2026-09-06/README.md)
 and the [PDF report](docs/validation/matlab-parity-2026-09-06/report.pdf).
-Contact surfaces retain MATLAB's zero aperture. The Python-only HEXA8 mesher
-requires positive aperture and now reports closed-contact inputs at preflight.
+Contact surfaces retain MATLAB's zero aperture. The Python mesher
+requires positive aperture and reports closed-contact inputs at preflight. Use the
+Cast3M workflow (`mode = castem`) when crack walls touch.
 
 ## Verified baseline executions
 
@@ -199,21 +201,22 @@ The same CSV quartet was also run through the unchanged GUI with two circular ho
 
 The two-hole run carried the same `IEEE_INVALID_FLAG` notice and the same validation boundary as the no-hole run. See the [multiple-hole guide](examples/multiple-holes/README.md) for exact GUI values, a machine-readable configuration, reproduction commands, published output checksums, and the sanitized run report.
 
-### Scientific launcher and accelerated hole path
+### Scientific launcher and the Python mesher
 
 `python dem_crack_mesher.py` opens the Scientific Workbench
 (`dem_crack_mesher/app/castem_pipeline_gui_scientific.py`), the single launcher
-for the enhanced workflow. It keeps the historical T13 GUI unchanged while offering the
-original reference mode, the fast bulk Python-hole + Cast3M mode, and a
-source-free Python-only HEXA8 mode. Optional inlet/outlet chambers are
-available from the same interface.
+for the enhanced workflow. It has one Python mesher, the source-free HEXA8
+mesher, and it is the reference and the default. The Cast3M workflow
+(unchanged) stays available as an optional comparison, and is what to use
+when crack walls touch (zero aperture), which the Python mesher cannot mesh.
+Optional inlet/outlet chambers are available from the same interface.
 
 ```powershell
 python dem_crack_mesher.py
 ```
 
-Select **Python-only HEXA8 — no DGIBI, Cast3M, or Gmsh** to construct the
-complete volume directly in NumPy. This mode preserves the structured
+The default **Python mesher (reference) — no DGIBI, Cast3M, or Gmsh** constructs the
+complete volume directly in NumPy (`mode = python_only`). It preserves the structured
 `elements_x`, `elements_y`, and `elements_z` controls, Cast3M-equivalent
 endpoint-density grading through Z, conformal inflated holes, all chamber
 dimensions/counts/ratios, named BDF boundaries, safe STL conversion, optional
@@ -239,68 +242,24 @@ mesh phase was
 [method and validation guide](docs/python-only-meshing.md) and the committed
 [validation summary](examples/python-only-chambers/validation-summary.json).
 
-For enabled holes, Python detects each outer contour, subdivides every fill-boundary edge with the matching `nelem_x`/`nelem_y` background count, projects the refined rays onto the selected circle or polygonal wall, constructs all radial layers with vectorized interpolation, and writes complete lower/upper/mean `CQUAD4` fill meshes to three small NASTRAN BDF files. Cast3M bulk-loads them with `LIRE 'NAS'`; the generated DGIBI contains no per-point `POIN` statements and does not call the expensive `REGL`, `INT_COMP`, or `DISPLACE` hole path. Reused working directories are isolated by archiving prior fixed-name mesh artifacts, and the GUI verifies the complete expected output manifest before reporting success.
+For enabled holes, Python detects each outer contour, subdivides every fill-boundary edge with the matching `nelem_x`/`nelem_y` background count, projects the refined rays onto the selected circle or polygonal wall, and constructs all radial layers with vectorized interpolation inside the HEXA8 volume.
 
 `num_el_fill` sets the radial layer count. `re_fact_hole` is enforced as the outermost-to-hole-adjacent cell-width ratio using a geometric progression. With the documented `num_el_fill=5` and `re_fact_hole=5`, the outer-to-hole layer fractions are `0, 0.382406, 0.638136, 0.809153, 0.923519, 1`, giving an exact outer/inner width ratio of 5.
 
-A standalone two-hole reproduction remains available for automated verification:
-
-```powershell
-python scripts\run_python_holes_example.py --clean
-```
+Archived hole outputs and images were produced before the Python mesher became the only one. They come from the former bulk-holes mode, which wrote the inflated hole fills as BDF files for Cast3M, so they are kept as dated evidence.
 
 Enable **inlet and outlet chambers** in the same Mesh & holes tab, or use the
-one-click **Python-only chamber example** preset. In both Cast3M modes,
-`source_codes/castem_tool.dgibi` remains the one maintained mesh source and
-owns its guarded `opti_chamb` construction. In Python-only mode,
-`dem_crack_mesher/mesh/python_volume_mesher.py` independently constructs the equivalent topology and
-does not read that source. Both implementations write separate inlet/outlet
+one-click **Python-only chamber example** preset. Chambers need the Python
+mesher (`mode = python_only`). It writes separate inlet/outlet
 volumes and named boundary BDFs. The shared height is split above and below the
 crack; inlet/outlet lengths, height/length cell counts, and four grading ratios
 remain independently configurable.
 
 ![Embedded inlet and outlet chamber controls](docs/assets/scientific-workbench-chambers.png)
 
-On the documented 50 × 50 CSV input with two holes and Cast3M 25, the conformal bulk-hole benchmark produced:
-
-| `nelem_x = nelem_y` | Reference | Scientific bulk | Speed-up | Angular edges/hole |
-|---:|---:|---:|---:|---:|
-| 1 | 17.900 s | 9.729 s | 1.84× | 32 |
-| 2 | 63.403 s | 14.038 s | 4.52× | 64 |
-| 4 | 247.458 s | 40.640 s | 6.09× | 128 |
-
-Python preparation took at most 0.054 s. The angular count now scales with the background edge refinement, deliberately adding cells for `r>1`: the scientific r=2 export has 9,740 surface quads and 19,480 volume hexes, versus 9,420 and 18,840 in the nonconformal reference construction. Recreate all six measurements with `--clean`, or retain the verified baseline cases and refresh only the scientific cases with `--reuse-baseline`:
-
-```powershell
-python scripts\benchmark_hole_optimization.py --clean
-python scripts\benchmark_hole_optimization.py --reuse-baseline
-```
-
-This is an optimization, not a claim of byte-identical output: the non-planar 3D hole fill is a Python-generated `CQUAD4` mesh rather than Cast3M's planar `CERC`/`REGL` construction followed by displacement. Validate mesh quality and downstream CFD behavior for your geometry before production use. See the [method](docs/python-hole-interpolation.md) and [provisional verification](docs/provisional-verification.md).
-
-### Real mesh comparison
-
-The following image is rendered directly from the independently generated r=1 benchmark BDFs—not synthetic geometry. It uses matched cameras for the reference and optimized cases, with overall top views, enlarged first-hole inflation details, and isometric views.
-
-![Actual Cast3M BDF comparison: baseline reference on the left and scientific bulk-hole run on the right](docs/assets/mesh-comparison-baseline-vs-python-holes.png)
-
-At this r=1 refinement, both exports contain 5,190 `HEXA8` volume cells and 2,595 maximum-surface `CQUAD4` cells. The scientific export contains fewer BDF nodes (10,864 vs 15,672), retains all five inflated radial layers, and completed in 9.729 s rather than 17.900 s. At higher refinement, the scientific path intentionally adds angular hole cells to remain conformal. These comparisons do not prove numerical equivalence or general mesh quality.
-
-The r=2 comparison below shows the corrected 64-edge circular interface. The additional scientific cells are intentional: they replace the former 32-to-64 hanging-node transition with equal edge counts.
-
-![Actual refinement-2 comparison: former nonconformal reference on the left and corrected conformal scientific mesh on the right](docs/assets/mesh-comparison-r2-conformal.png)
-
-Regenerate the image from the actual benchmark outputs:
-
-```powershell
-python -m pip install -r requirements-visuals.txt -c constraints-baseline.txt
-python scripts\render_hole_mesh_comparison.py
-python scripts\render_hole_mesh_comparison.py --refinement 2 --output docs\assets\mesh-comparison-r2-conformal.png
-```
-
 ### Generalized hole shapes
 
-The enhanced Python mode changes each row's active controls according to its shape:
+The Python mesher changes each row's active controls according to its shape:
 
 | Shape | Per-hole controls |
 |---|---|
@@ -309,7 +268,7 @@ The enhanced Python mode changes each row's active controls according to its sha
 | Equilateral triangle | center, side length, rotation |
 | Regular polygon | center, side count, circumradius, rotation |
 
-![Real Cast3M mesh containing a circle, rotated rectangle, triangle, and regular hexagon](docs/assets/all-hole-shapes-mesh.png)
+![Mesh containing a circle, rotated rectangle, triangle, and regular hexagon (produced by the former bulk-holes mode)](docs/assets/all-hole-shapes-mesh.png)
 
 This image is rendered from the real four-shape Cast3M volume BDF. Its final maximum surface has matching square/hole-wall counts of `44=44`, `56=56`, `56=56`, and `56=56`, with zero residual square/fill boundary edges for every shape. Reproduce it with [the all-shapes INI](examples/shaped-holes/all-shapes.ini) or select **Load all shape examples** in the workbench.
 
@@ -377,8 +336,7 @@ generated surface modes retain the established defaults. Paths are resolved
 relative to the INI file. Set `operation` to `mesh`, `fiss`, or `both`. For
 `mesh mode = python_only`, `mesh_template` may be omitted and
 `open_gmsh = false` is required because an internal PNG preview is generated.
-The `python` and `reference` modes retain their Cast3M source/executable
-requirements. See the
+`mesh mode = castem` keeps its Cast3M source/executable requirements. See the
 [headless runner guide](docs/headless-runner.md).
 
 Use `operation = characterize` to calculate and export characteristics without
@@ -437,14 +395,14 @@ problem with Cast3M when it is installed. See the
 
 | Component | Requirement | Purpose |
 |---|---|---|
-| Operating system | Windows or Linux | Native Cast3M, Gmsh and OpenFOAM launchers are selected per platform; Python-only meshing needs no external solver. |
+| Operating system | Windows or Linux | Native Cast3M, Gmsh and OpenFOAM launchers are selected per platform; the Python mesher needs no external solver. |
 | Python | 3.10 or newer, with Tkinter | The source uses Python 3.10 type syntax and a Tk desktop GUI. |
 | Python packages | NumPy, SciPy, Matplotlib, meshio | Core arrays, validation, plotting, and optional Python-only MED export. |
 | HDF5 support | h5py | Required for raw DEAP fitting and TXT-to-HDF5 FISS post-processing. |
 | Visual recreation | Pillow, PyVista/VTK | Optional; needed only to recapture selected documentation assets. |
-| Cast3M | A compatible local installation (on Windows, also a Linux Cast3M in WSL 2) | Required only for `python`/`reference` meshing and `FISS`; not needed by `python_only`. |
+| Cast3M | A compatible local installation (on Windows, also a Linux Cast3M in WSL 2) | Required only for `castem` meshing and `FISS`; not needed by `python_only`. |
 | OpenFOAM | Optional: native on Linux, in a WSL 2 distribution on Windows | Runs exported cases from the tool; exporting does not need it. |
-| Gmsh | Optional local installation | Used only for Cast3M-mode viewing; not needed by `python_only`. |
+| Gmsh | Optional local installation | Used only for Cast3M workflow viewing; not needed by `python_only`. |
 
 The audited development host used Python 3.13.5, Tk 8.6, NumPy 2.1.3,
 Matplotlib 3.10.0, h5py 3.12.1, meshio 5.3.5, Cast3M 25, and Gmsh 4.15.2.
@@ -606,19 +564,20 @@ python dem_crack_mesher.py
 On Linux, `./scripts/run_linux.sh` does the same with the `.venv` made by the
 setup script (or `python3 dem_crack_mesher.py` in an active environment).
 
-The immutable `dem_crack_mesher/baseline/castem_pipeline_gui_t13.py` remains
-available (`python dem_crack_mesher.py baseline-gui`) when an exact
-historical-baseline run is required. It is the historical Windows program; the
-Workbench runs its unchanged numerics through the native launchers on both
-systems.
+The immutable `dem_crack_mesher/castem/castem_workflow.py` remains
+available (`python dem_crack_mesher.py castem-gui`; the old `baseline-gui` name
+still works) when an exact historical run is required. It is the original
+Windows program; the Workbench runs its unchanged numerics through the native
+launchers on both systems when you pick **Cast3M workflow (formerly T13) —
+comparison**.
 
 Then:
 
 1. Choose **Load documented example**, **Python-only chamber example**, or
    **DEAP fitting example**; **Fractal example** loads the advanced directional
-   source-free case. Python-only is the initial backend. Its Cast3M source,
+   source-free case. The Python mesher is the initial backend. Its Cast3M source,
    source-browser, launcher-version, and Gmsh controls are inactive because
-   that backend reads none of them. Selecting either Cast3M mode restores those
+   that backend reads none of them. Selecting the Cast3M workflow restores those
    controls. The DEAP action loads the bundled `1_simple` raw-HDF5 fitting case.
 2. Choose a fresh working directory. Generated meshes can be large and existing names may be replaced.
 3. Select **CSV files**, **Fit DEAP results (Python)**, **Synthetic fractal**, or **Constant Z planes**. For DEAP fitting, put `deap_post.h5`, `deap_output.h5`, and normally `input.boundary` in the working directory; for CSV mode, select the four existing matrices.
@@ -626,9 +585,9 @@ Then:
    `re_opmin`. In CSV mode these read-only values are decoded from the four
    filenames and cross-checked automatically.
 5. Review mesh density, holes, chambers, inflation, export, merge, and backend.
-   **Python-only HEXA8** applies the same controls without Cast3M or Gmsh and
-   writes its own preview. **Bulk Python hole mesh** keeps the established
-   Cast3M volume path and activates `opti_chamb` for chambers.
+   The **Python mesher (reference)** applies the same controls without Cast3M or Gmsh and
+   writes its own preview. **Cast3M workflow (formerly T13) — comparison** runs
+   the original Cast3M path; use it when crack walls touch.
 6. Validate inputs, select **Run converter**, and monitor the streamed log.
 
 See [examples/README.md](examples/README.md) for the shared input/output policy,
@@ -679,7 +638,7 @@ Here `smfa_int = round(re_smfa * 100)` and `opmin_int = round(re_opmin * 1e6)` i
 
 ## Mesh outputs
 
-With a Cast3M backend or the source-free Python-only backend, a successful run
+With the Python mesher or the Cast3M workflow, a successful run
 writes the same named mesh family:
 
 | Output | Description |
@@ -738,7 +697,7 @@ The template builds lines through the crack, derives local opening and extent, a
 │   ├── cli.py                   # the commands of dem_crack_mesher.py
 │   ├── app/
 │   │   ├── castem_pipeline_gui_scientific.py   # Scientific Workbench
-│   │   ├── castem_pipeline_gui_python_holes.py # Workbench backend: Python hole fills
+│   │   ├── castem_mesh_run.py                  # Workbench backend: Cast3M workflow runs
 │   │   ├── castem_pipeline_headless.py         # headless INI runner
 │   │   ├── characterization_gui.py             # "Characterization" tab
 │   │   └── lcl_gui.py                          # "LCL flow" tab and post-processing window
@@ -749,8 +708,9 @@ The template builds lines through the crack, derives local opening and extent, a
 │   │   ├── matlab_lapack.py          # MATLAB-compatible pivoted QR
 │   │   └── dataset_naming.py         # DEAP dataset metadata from CSV file names
 │   ├── mesh/
-│   │   ├── python_volume_mesher.py       # source-free HEXA8 mesher and exports
-│   │   ├── python_hole_interpolation.py  # bulk inflated hole fills
+│   │   ├── python_volume_mesher.py       # the reference Python HEXA8 mesher and exports
+│   │   ├── geometry.py                   # surface CSV loading, interpolation, hole shapes, rings
+│   │   ├── modes.py                      # mesh mode names
 │   │   ├── chamber_geometry.py           # inlet/outlet chamber values and validation
 │   │   ├── mesh_frame.py                 # coordinate frame of the mesh outputs
 │   │   ├── stl_export.py                 # STL from the boundary BDF files
@@ -764,9 +724,9 @@ The template builds lines through the crack, derives local opening and extent, a
 │   ├── characterization/        # aperture, roughness, wavelet and flow statistics
 │   ├── runtime/
 │   │   └── platform_runtime.py  # Cast3M/OpenFOAM discovery and the WSL bridge
-│   └── baseline/
-│       ├── castem_pipeline_gui_t13.py   # unchanged baseline GUI
-│       └── bpm_cfx.ico                  # unchanged GUI icon
+│   └── castem/
+│       ├── castem_workflow.py   # the Cast3M workflow, unchanged
+│       └── bpm_cfx.ico          # unchanged GUI icon
 ├── source_codes/                # one integrated mesh source plus separate FISS sources
 ├── examples/
 │   ├── input/                   # existing 50 × 50 CSV quartet
@@ -804,11 +764,10 @@ python -m pytest -q
 
 These checks validate source preservation and Python syntax. They do not replace a licensed Cast3M execution or numerical validation.
 
-With Cast3M installed, also run the optimized-hole integration example and the measured comparison:
+With Cast3M installed, also run the two-hole example through the Cast3M workflow:
 
 ```powershell
-python scripts\run_python_holes_example.py --clean
-python scripts\benchmark_hole_optimization.py --clean
+python scripts\run_multiple_holes_example.py
 ```
 
 ### Rebuild documentation visuals
@@ -829,19 +788,20 @@ On a Windows desktop, `python scripts\capture_scientific_ui.py` recreates the sc
 
 ## Limitations and known baseline behavior
 
-- The immutable T13 implementation remains an intentionally unrefactored
-  Windows baseline. The Workbench, headless runner, benchmark and example
+- The immutable Cast3M workflow remains an intentionally unrefactored
+  Windows program. The Workbench, headless runner and example
   entry points route its unchanged behavior through the native platform
   adapter on Windows and Linux.
-- The scientific bulk-hole path is additive. Its common rectilinear interpolation is vectorized; the robust bilinear-inversion fallback for curvilinear structured grids still searches cells per query point. Its `CQUAD4` fill is not numerically or node-for-node equivalent to the preserved Cast3M planar-arc/displacement construction.
+- The Python mesher interpolates common rectilinear grids with vectorized code; the robust bilinear-inversion fallback for curvilinear structured grids still searches cells per query point. Its inflated hole rings are not node-for-node equivalent to the Cast3M workflow's planar-arc/displacement construction.
+- The Python mesher cannot mesh crack walls that touch (zero aperture). Use `mode = castem` for those.
 - Generalized shapes are convex and center-star-shaped: circles, rectangles, equilateral triangles, and regular polygons. Arbitrary concave polygons, free-form splines, and user-supplied vertex lists are not yet supported.
-- Non-circular holes require bulk-Python Cast3M mode or Python-only mode. The
-  preserved T13 reference mode and preserved FISS path remain circle-only.
+- Non-circular holes require the Python mesher (`mode = python_only`). The
+  Cast3M workflow and the preserved FISS path remain circle-only.
 - Chambers attach only at global `Ymin` and `Ymax`. Their total height cell
   counts must be even and grading ratios must be at least one. They are
-  available in Cast3M bulk-Python mode and in source-free Python-only mode.
+  available in the Python mesher only.
 - Cast3M and Gmsh are external applications and are not installed by
-  `requirements.txt`; neither is resolved or started in Python-only mode.
+  `requirements.txt`; neither is resolved or started by the Python mesher.
 - The scientific workbench validates matrix shape, finiteness, coordinate compatibility, and non-negative opening before execution; these structural checks do not establish physical consistency.
 - The fractal generator supports directional exponents and roll-off wavelengths,
   Gaussian/uniform/Laplace/lognormal marginals, and independently rough walls.

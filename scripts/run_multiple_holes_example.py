@@ -1,4 +1,4 @@
-"""Run the immutable GUI baseline with the documented two-hole parameters.
+"""Run the unchanged Cast3M workflow with the documented two-hole parameters.
 
 The application is configured through its Tk variables and executed through
 ``App._run``.  Every runtime artifact is confined to
@@ -33,19 +33,24 @@ os.environ["MPLCONFIGDIR"] = str(MPLCONFIG)
 
 sys.path.insert(0, str(ROOT))
 
-from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline  # noqa: E402
+from dem_crack_mesher.castem import castem_workflow  # noqa: E402
 from dem_crack_mesher.runtime.platform_runtime import (  # noqa: E402
     adapt_legacy_castem_command,
     install_legacy_resolvers,
 )
 
-install_legacy_resolvers(baseline)
+install_legacy_resolvers(castem_workflow)
 
-BASELINE = ROOT / "dem_crack_mesher" / "baseline"
-# Reported under the names the committed run report uses.
+CASTEM = ROOT / "dem_crack_mesher" / "castem"
+# Reported under the names the committed run report uses
+# (castem_workflow.py was called castem_pipeline_gui_t13.py then).
+REPORT_NAMES = {
+    "dem_crack_mesher/castem/bpm_cfx.ico": "bpm_cfx.ico",
+    "dem_crack_mesher/castem/castem_workflow.py": "castem_pipeline_gui_t13.py",
+}
 IMMUTABLE_PATHS = {
-    "bpm_cfx.ico": BASELINE / "bpm_cfx.ico",
-    "castem_pipeline_gui_t13.py": BASELINE / "castem_pipeline_gui_t13.py",
+    "bpm_cfx.ico": CASTEM / "bpm_cfx.ico",
+    "castem_pipeline_gui_t13.py": CASTEM / "castem_workflow.py",
     **{
         path.relative_to(ROOT).as_posix(): path
         for path in sorted((ROOT / "source_codes").glob("*"))
@@ -72,7 +77,7 @@ def expected_hashes() -> dict[str, str]:
         match = re.fullmatch(r"([0-9a-f]{64})  (.+)", line.strip())
         if not match:
             continue
-        name = match.group(2).removeprefix("dem_crack_mesher/baseline/")
+        name = REPORT_NAMES.get(match.group(2), match.group(2))
         if name in IMMUTABLE_PATHS:
             parsed[name] = match.group(1)
     return parsed
@@ -92,7 +97,7 @@ def relative_inventory() -> list[dict[str, Any]]:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Execute the immutable two-hole example with baseline inputs."
+        description="Run the two-hole example through the unchanged Cast3M workflow."
     )
     parser.add_argument(
         "--clean",
@@ -154,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
     }
 
     os.chdir(ROOT)
-    app = baseline.App()
+    app = castem_workflow.App()
     app.withdraw()
 
     original_stream = app._stream_process_to_log
@@ -172,9 +177,9 @@ def main(argv: list[str] | None = None) -> int:
         state["dialogs"].append({"kind": kind, "title": title, "message": message})
 
     # Avoid unattended modal dialogs while retaining their exact content.
-    baseline.messagebox.showerror = lambda title, message: record_dialog("error", title, message)
-    baseline.messagebox.showwarning = lambda title, message: record_dialog("warning", title, message)
-    baseline.messagebox.showinfo = lambda title, message: record_dialog("info", title, message)
+    castem_workflow.messagebox.showerror = lambda title, message: record_dialog("error", title, message)
+    castem_workflow.messagebox.showwarning = lambda title, message: record_dialog("warning", title, message)
+    castem_workflow.messagebox.showinfo = lambda title, message: record_dialog("info", title, message)
 
     app.dgibi_var.set("source_codes/castem_tool.dgibi")
     app.workdir_var.set("_runtime/multiple-holes-output")

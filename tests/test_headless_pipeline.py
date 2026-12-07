@@ -8,7 +8,7 @@ import pytest
 from dem_crack_mesher.app import castem_pipeline_gui_scientific as scientific
 from dem_crack_mesher.app.castem_pipeline_headless import load_setup, validate_setup
 from dem_crack_mesher.app.characterization_gui import CharacterizationPanel
-from dem_crack_mesher.mesh.python_hole_interpolation import HoleGeometry
+from dem_crack_mesher.mesh.geometry import HoleGeometry
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "examples" / "scientific-run.ini"
@@ -32,7 +32,7 @@ def test_example_headless_config_covers_conformal_multiple_holes() -> None:
     setup = load_setup(CONFIG)
 
     assert setup.operation == "mesh"
-    assert setup.mesh_mode == "python"
+    assert setup.mesh_mode == "python_only"
     assert setup.params.nelem_x == setup.params.nelem_y == 2
     assert setup.params.opti_visu == 0
     assert setup.open_gmsh is False
@@ -82,8 +82,8 @@ def test_missing_required_setting_is_named(tmp_path: Path) -> None:
         load_setup(config)
 
 
-def test_non_circular_shapes_are_rejected_in_reference_mode() -> None:
-    setup = replace(load_setup(SHAPE_CONFIG), mesh_mode="reference")
+def test_non_circular_shapes_are_rejected_in_castem_mode() -> None:
+    setup = replace(load_setup(SHAPE_CONFIG), mesh_mode="castem")
 
     with pytest.raises(ValueError, match="require mesh mode = python"):
         validate_setup(setup)

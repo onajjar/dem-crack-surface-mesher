@@ -254,10 +254,10 @@ def test_the_deck_is_passed_to_the_windows_shell_by_name(monkeypatch, tmp_path):
     launcher = tmp_path / "Program Files" / "castem25.bat"
     try:
         from dem_crack_mesher.runtime import platform_runtime
-    except ImportError:  # Windows checkout: launcher rules of the baseline module
-        from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
+    except ImportError:  # Windows checkout: launcher rules of the Cast3M workflow module
+        from dem_crack_mesher.castem import castem_workflow
 
-        monkeypatch.setattr(baseline, "resolve_castem_exe", lambda version, **kwargs: launcher)
+        monkeypatch.setattr(castem_workflow, "resolve_castem_exe", lambda version, **kwargs: launcher)
     else:
         native = platform_runtime.castem_command
         monkeypatch.setattr(platform_runtime, "resolve_castem_exe", lambda version, **kwargs: launcher)

@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from dem_crack_mesher.app.castem_pipeline_headless import load_setup, validate_setup
-from dem_crack_mesher.mesh.python_hole_interpolation import load_surface_csvs
+from dem_crack_mesher.mesh.geometry import load_surface_csvs
 from dem_crack_mesher.surface.surface_generation import (
     SurfaceSource,
     build_surface_grid,

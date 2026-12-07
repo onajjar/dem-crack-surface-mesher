@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from dem_crack_mesher.app import castem_pipeline_headless as headless
-from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
+from dem_crack_mesher.castem import castem_workflow
 from dem_crack_mesher.flow import openfoam_export as of
 from dem_crack_mesher.mesh.chamber_geometry import ChamberParameters
 from dem_crack_mesher.mesh.python_volume_mesher import (
@@ -37,7 +37,7 @@ def _surfaces(nx=5, ny=4, warp=0.0):
 
 
 def _params(nz=3, chambers=False):
-    params = baseline.CastemMainParams(
+    params = castem_workflow.CastemMainParams(
         nelem_x=1,
         nelem_y=1,
         nelem_z=nz,

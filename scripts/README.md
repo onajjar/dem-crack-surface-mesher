@@ -21,15 +21,13 @@ working (and overwrite images) as soon as they are called.
 | `validate_matlab_fitting.py` | Python fitting against the frozen MATLAB R2025b arrays (CI) |
 | `validate_deap_examples.py` | Python DEAP fitting against the four archived MATLAB surfaces |
 | `verify_shape_interfaces.py` | Hole-wall counts and seams in a final BDF |
-| `validate_python_only_mesh.py` | Python-only mesh against a Cast3M reference mesh |
+| `validate_python_only_mesh.py` | The Python mesh against a Cast3M workflow mesh |
 
-## Examples and benchmarks (need Cast3M)
+## Examples (need Cast3M)
 
 | Script | Purpose |
 |---|---|
-| `run_multiple_holes_example.py` | The two-hole example through the unchanged T13 GUI code |
-| `run_python_holes_example.py` | The same example through the Python hole-fill path |
-| `benchmark_hole_optimization.py` | Baseline versus Python hole fills, timed |
+| `run_multiple_holes_example.py` | The two-hole example through the unchanged Cast3M workflow code (formerly T13) |
 
 ## Figures (rewrite files in `docs/assets/`)
 
@@ -37,7 +35,6 @@ working (and overwrite images) as soon as they are called.
 |---|---|
 | `render_workflow.py` | `docs/workflow.puml` to `workflow.png` (needs PlantUML) |
 | `render_mesh.py` | Mesh preview from a real Cast3M BDF |
-| `render_hole_mesh_comparison.py` | Reference versus scientific hole meshes |
 | `render_surface_sources.py` | Documented generated surfaces (*runs at once*) |
 | `capture_scientific_ui.py` | Workbench screenshots and GIF (*runs at once*, Windows desktop) |
 | `capture_demo.py` | Same as `capture_scientific_ui.py` (*runs at once*) |

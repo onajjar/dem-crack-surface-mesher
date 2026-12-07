@@ -2,12 +2,11 @@
 
 This example uses the real `ti60` CSV crack surface and the two circular holes
 already provided in `examples/input`. It demonstrates the chamber option now
-embedded in the single Scientific Workbench and headless runner. The single
-`source_codes/castem_tool.dgibi` mesh source now owns all chamber construction
-and conditional exports behind `opti_chamb`. The hole fills are generated
-directly on the three rough surfaces by Python and imported as NASTRAN meshes;
-this independent optimization replaces the expensive legacy hole-correction
-calls in the generated run copy.
+embedded in the single Scientific Workbench and headless runner. It now runs
+with the Python mesher (`mode = python_only`). The images, parameters, and
+validation summary below were produced earlier by the former bulk-holes mode:
+a Cast3M volume run with `source_codes/castem_tool.dgibi` and Python-generated
+hole fills imported as NASTRAN meshes. They are kept as dated evidence.
 
 ## Result
 
@@ -59,11 +58,9 @@ For the interactive path, run
 `python.exe .\dem_crack_mesher.py`, click **Chamber example**,
 review the embedded chamber controls, and run the converter.
 
-The headless launcher is the reproducible non-interactive route. It reads the
-one mesh source, patches native `opti_chamb=1` and its scalar values,
-materializes the three Python hole-fill BDFs, writes the generated DGIBI into
-the configured working directory, and then calls Cast3M. Python does not
-generate or inject the chamber geometry.
+The headless launcher is the reproducible non-interactive route. With
+`mode = python_only` it builds the chamber volumes in Python and does not start
+Cast3M.
 
 The run writes the combined volume, complete exterior and separate inlet and
 outlet volumes. Each chamber also has independent `all`, `interface`, `outer`,
@@ -72,13 +69,13 @@ With STL export enabled, Python converts those named chamber boundaries through
 the same high-precision BDF-to-STL path used for the crack and hole surfaces.
 
 The reviewed numerical checks are recorded in
-[`validation-summary.json`](validation-summary.json). The three compact
-Python-generated hole-fill BDF inputs used for the reviewed validation are
-included for audit and comparison; the launcher regenerates them during a new
-run. The complete generated volume and boundary BDF outputs are intentionally
+[`validation-summary.json`](validation-summary.json), a record of the former
+bulk-holes run. The three compact
+Python-generated hole-fill BDF inputs used for that validation are
+included for audit and comparison. The complete generated volume and boundary BDF outputs are intentionally
 excluded from Git because they occupy several gigabytes.
 
-The integrated `run.ini` execution also returned Cast3M error level `0`, found
+The integrated former-mode `run.ini` execution also returned Cast3M error level `0`, found
 no missing expected outputs, wrote the 198,524,672-byte merged BDF, and safely
 converted 24 crack/hole/chamber STL files containing 392,920 triangles. No
 exactly degenerate triangle had to be omitted. Its 177,009,121-byte volume BDF

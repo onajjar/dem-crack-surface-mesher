@@ -1,5 +1,5 @@
-dem_crack_mesher/baseline/castem_pipeline_gui_t13.py -text
-dem_crack_mesher/baseline/bpm_cfx.ico binary
+dem_crack_mesher/castem/castem_workflow.py -text
+dem_crack_mesher/castem/bpm_cfx.ico binary
 source_codes/castem_tool.dgibi -text
 source_codes/fiss.eso -text
 source_codes/fuite_fissure.dgibi -text

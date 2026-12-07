@@ -1,9 +1,10 @@
 """Scientific workbench UI for crack reconstruction, meshing, and FISS.
 
-This is the single supported launcher for the enhanced workflow. It reuses the
-baseline FISS workflow without modifying immutable baseline sources. Users can
-choose the Cast3M reference paths or a source-free NumPy HEXA8 backend that
-does not require a DGIBI mesh source, Cast3M, or Gmsh.
+This is the single supported launcher for the enhanced workflow. It meshes
+with the Python mesher (the reference: source-free NumPy HEXA8, no DGIBI mesh
+source, Cast3M or Gmsh) or, for comparison, with the original Cast3M workflow,
+whose FISS flow calculation it also reuses without modifying the protected
+sources.
 """
 
 from __future__ import annotations
@@ -21,15 +22,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from tkinter import messagebox, ttk
 
-from dem_crack_mesher.app.castem_pipeline_gui_python_holes import (
-    PythonHoleInterpolationApp,
+from dem_crack_mesher.app.castem_mesh_run import (
+    CastemWorkflowApp,
     archive_existing_mesh_outputs,
     existing_mesh_outputs,
     missing_mesh_outputs,
 )
 from dem_crack_mesher.app.characterization_gui import CharacterizationPanel
 from dem_crack_mesher.app.lcl_gui import LCLPanel
-from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
+from dem_crack_mesher.castem import castem_workflow
 from dem_crack_mesher.flow.openfoam_export import (
     SUPPORTED_SPLITS,
     OpenFOAMSettings,
@@ -41,13 +42,19 @@ from dem_crack_mesher.mesh.chamber_geometry import (
     ChamberParameters,
     chambers_from_params,
 )
-from dem_crack_mesher.mesh.mesh_frame import apply_output_frame, resolve_output_orientation
-from dem_crack_mesher.mesh.python_hole_interpolation import (
+from dem_crack_mesher.mesh.geometry import (
     HoleGeometry,
     detect_hole_rings,
     hole_boundary_vertices,
     normalize_hole_geometry,
     radial_layer_fractions,
+)
+from dem_crack_mesher.mesh.mesh_frame import apply_output_frame, resolve_output_orientation
+from dem_crack_mesher.mesh.modes import (
+    CASTEM_WORKFLOW,
+    DEFAULT_MESH_MODE,
+    PYTHON_MESHER,
+    normalize_mesh_mode,
 )
 from dem_crack_mesher.mesh.python_volume_mesher import write_python_mesh_outputs
 from dem_crack_mesher.mesh.stl_export import export_boundary_bdfs_to_stl
@@ -67,15 +74,14 @@ from dem_crack_mesher.surface.surface_generation import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]  # the repository folder
-APP_ICON = ROOT / "dem_crack_mesher" / "baseline" / "bpm_cfx.ico"
+APP_ICON = ROOT / "dem_crack_mesher" / "castem" / "bpm_cfx.ico"
 DEFAULT_MESH_TEMPLATE = ROOT / "source_codes" / "castem_tool.dgibi"
 DEFAULT_FISS_TEMPLATE = ROOT / "source_codes" / "fuite_fissure.dgibi"
 DOCUMENTED_INPUT = ROOT / "examples" / "input"
 DOCUMENTED_CONFIG = ROOT / "examples" / "multiple-holes" / "parameters.json"
 DEAP_EXAMPLE_CONFIG = ROOT / "examples" / "deap" / "1_simple" / "run.ini"
-COMPARISON_IMAGE = ROOT / "docs" / "assets" / "mesh-comparison-r2-conformal.png"
 ARTICLE_URL = "https://doi.org/10.1016/j.nucengdes.2025.114718"
-DEFAULT_SOLVER_MODE = "python_only"
+DEFAULT_SOLVER_MODE = DEFAULT_MESH_MODE
 OUTPUT_FRAME_LABELS = {"deap": "DEAP frame (original axes)", "fitted": "Fitted frame (opening along z)"}
 OPENFOAM_SOLVER_LABELS = (
     "simpleFoam (incompressible laminar)",
@@ -114,7 +120,7 @@ class HoleShapeRow:
     widgets: tuple[tk.Widget, ...]
 
 
-class ScientificApp(PythonHoleInterpolationApp):
+class ScientificApp(CastemWorkflowApp):
     """A task-oriented Tk workbench built on the established solver backend."""
 
     COLORS = {
@@ -189,7 +195,7 @@ class ScientificApp(PythonHoleInterpolationApp):
         style.map("Scientific.TNotebook.Tab", background=[("selected", c["card"]), ("active", "#dce8f3")], foreground=[("selected", c["navy"])])
         style.configure("Scientific.Horizontal.TProgressbar", troughcolor="#e5edf4", background=c["teal"], bordercolor="#e5edf4", lightcolor=c["teal"], darkcolor=c["teal"])
 
-    def _build_ui(self, parent) -> None:  # called by baseline.App.__init__
+    def _build_ui(self, parent) -> None:  # called by castem_workflow.App.__init__
         self._configure_theme()
         self._suspend_dirty = True
         self._active_operation: str | None = None
@@ -767,7 +773,7 @@ class ScientificApp(PythonHoleInterpolationApp):
     def _on_fractal_parameter_change(self, _event=None) -> None:
         for variable in (self.fractal_value_var, self.fractal_value_y_var):
             try:
-                variable.set(f"{3.0 - baseline.parse_float(variable.get()):.12g}")
+                variable.set(f"{3.0 - castem_workflow.parse_float(variable.get()):.12g}")
             except (TypeError, ValueError):
                 pass
         self._update_fractal_relation()
@@ -775,8 +781,8 @@ class ScientificApp(PythonHoleInterpolationApp):
 
     def _update_fractal_relation(self, *_args) -> None:
         try:
-            value_x = baseline.parse_float(self.fractal_value_var.get())
-            value_y = baseline.parse_float(self.fractal_value_y_var.get())
+            value_x = castem_workflow.parse_float(self.fractal_value_var.get())
+            value_y = castem_workflow.parse_float(self.fractal_value_y_var.get())
             if self.fractal_parameter_var.get() == "Hurst exponent H":
                 if not 0.0 < value_x < 1.0 or not 0.0 < value_y < 1.0:
                     raise ValueError
@@ -832,17 +838,17 @@ class ScientificApp(PythonHoleInterpolationApp):
                     raise ValueError(
                         "DEAP bounding box requires Xmin Xmax Ymin Ymax Zmin Zmax."
                     )
-                bounding_box = tuple(baseline.parse_float(part) for part in parts)
+                bounding_box = tuple(castem_workflow.parse_float(part) for part in parts)
             return SurfaceSource(
                 mode="deap",
                 deap_results_dir=self._preflight_workdir(),
                 deap_time_step=int(self.re_ti_var.get().strip()),
                 deap_component=int(self.re_crpa_var.get().strip()),
-                deap_span=baseline.parse_float(self.re_smfa_var.get()),
+                deap_span=castem_workflow.parse_float(self.re_smfa_var.get()),
                 deap_grid_resolution=int(self.re_numspa_var.get().strip()),
-                deap_opening_threshold=baseline.parse_float(self.re_opmin_var.get()),
+                deap_opening_threshold=castem_workflow.parse_float(self.re_opmin_var.get()),
                 deap_orientation=self.deap_orientation_var.get().strip().upper(),
-                deap_magnification=baseline.parse_float(
+                deap_magnification=castem_workflow.parse_float(
                     self.deap_magnification_var.get()
                 ),
                 deap_bounding_box=bounding_box,
@@ -851,19 +857,19 @@ class ScientificApp(PythonHoleInterpolationApp):
             "mode": mode,
             "points_x": int(self.surface_points_x_var.get().strip()),
             "points_y": int(self.surface_points_y_var.get().strip()),
-            "size_x": baseline.parse_float(self.surface_size_x_var.get()),
-            "size_y": baseline.parse_float(self.surface_size_y_var.get()),
-            "center_x": baseline.parse_float(self.surface_center_x_var.get()),
-            "center_y": baseline.parse_float(self.surface_center_y_var.get()),
+            "size_x": castem_workflow.parse_float(self.surface_size_x_var.get()),
+            "size_y": castem_workflow.parse_float(self.surface_size_y_var.get()),
+            "center_x": castem_workflow.parse_float(self.surface_center_x_var.get()),
+            "center_y": castem_workflow.parse_float(self.surface_center_y_var.get()),
         }
         if mode == "fractal":
-            value_x = baseline.parse_float(self.fractal_value_var.get())
-            value_y = baseline.parse_float(self.fractal_value_y_var.get())
+            value_x = castem_workflow.parse_float(self.fractal_value_var.get())
+            value_y = castem_workflow.parse_float(self.fractal_value_y_var.get())
             uses_hurst = self.fractal_parameter_var.get() == "Hurst exponent H"
 
             def optional_number(variable: tk.StringVar) -> float | None:
                 raw = variable.get().strip()
-                return baseline.parse_float(raw) if raw else None
+                return castem_workflow.parse_float(raw) if raw else None
 
             return SurfaceSource(
                 **common,
@@ -871,24 +877,24 @@ class ScientificApp(PythonHoleInterpolationApp):
                 fractal_dimension=None,
                 hurst_exponent_x=value_x if uses_hurst else 3.0 - value_x,
                 hurst_exponent_y=value_y if uses_hurst else 3.0 - value_y,
-                rms_height=baseline.parse_float(self.fractal_rms_height_var.get()),
-                lower_wall_rms=baseline.parse_float(
+                rms_height=castem_workflow.parse_float(self.fractal_rms_height_var.get()),
+                lower_wall_rms=castem_workflow.parse_float(
                     self.fractal_rms_height_var.get()
                 ),
-                upper_wall_rms=baseline.parse_float(
+                upper_wall_rms=castem_workflow.parse_float(
                     self.fractal_upper_rms_height_var.get()
                 ),
-                mean_aperture=baseline.parse_float(self.fractal_aperture_var.get()),
-                minimum_aperture=baseline.parse_float(
+                mean_aperture=castem_workflow.parse_float(self.fractal_aperture_var.get()),
+                minimum_aperture=castem_workflow.parse_float(
                     self.fractal_minimum_aperture_var.get()
                 ),
-                wall_correlation=baseline.parse_float(
+                wall_correlation=castem_workflow.parse_float(
                     self.fractal_wall_correlation_var.get()
                 ),
                 rolloff_wavelength_x=optional_number(self.fractal_rolloff_x_var),
                 rolloff_wavelength_y=optional_number(self.fractal_rolloff_y_var),
                 height_distribution=self.fractal_distribution_var.get(),
-                lognormal_shape=baseline.parse_float(
+                lognormal_shape=castem_workflow.parse_float(
                     self.fractal_lognormal_shape_var.get()
                 ),
                 random_seed=int(self.fractal_seed_var.get().strip()),
@@ -896,8 +902,8 @@ class ScientificApp(PythonHoleInterpolationApp):
         return SurfaceSource(
             **common,
             hurst_exponent=None,
-            constant_zmin=baseline.parse_float(self.constant_zmin_var.get()),
-            constant_zmax=baseline.parse_float(self.constant_zmax_var.get()),
+            constant_zmin=castem_workflow.parse_float(self.constant_zmin_var.get()),
+            constant_zmax=castem_workflow.parse_float(self.constant_zmax_var.get()),
         )
 
     def _surface_grid_from_ui(self) -> SurfaceGrid:
@@ -1081,15 +1087,20 @@ class ScientificApp(PythonHoleInterpolationApp):
             variable=self.opti_stl_var,
         ).grid(row=3, column=0, sticky="w", pady=3)
         ttk.Separator(exports, orient="horizontal").grid(row=4, column=0, sticky="ew", pady=10)
-        ttk.Radiobutton(exports, text="Original T13 workflow — reference", value="baseline", variable=self.solver_mode_var, command=self._on_solver_mode_change).grid(row=5, column=0, sticky="w", pady=3)
-        ttk.Radiobutton(exports, text="Bulk Python holes + Cast3M volume", value="python", variable=self.solver_mode_var, command=self._on_solver_mode_change).grid(row=6, column=0, sticky="w", pady=3)
         ttk.Radiobutton(
             exports,
-            text="Python-only HEXA8 — no DGIBI, Cast3M, or Gmsh",
-            value="python_only",
+            text="Python mesher (reference) — no DGIBI, Cast3M, or Gmsh",
+            value=PYTHON_MESHER,
             variable=self.solver_mode_var,
             command=self._on_solver_mode_change,
-        ).grid(row=7, column=0, sticky="w", pady=3)
+        ).grid(row=5, column=0, sticky="w", pady=3)
+        ttk.Radiobutton(
+            exports,
+            text="Cast3M workflow (formerly T13) — comparison",
+            value=CASTEM_WORKFLOW,
+            variable=self.solver_mode_var,
+            command=self._on_solver_mode_change,
+        ).grid(row=6, column=0, sticky="w", pady=3)
         ttk.Separator(exports, orient="horizontal").grid(row=8, column=0, sticky="ew", pady=10)
         frame_row = ttk.Frame(exports, style="Card.TFrame")
         frame_row.grid(row=9, column=0, sticky="w", pady=3)
@@ -1382,7 +1393,6 @@ class ScientificApp(PythonHoleInterpolationApp):
         ttk.Button(action, text="Open working directory", style="Quiet.TButton", command=self._open_workdir).grid(row=5, column=0, sticky="ew", pady=(8, 3))
         self.gmsh_open_button = ttk.Button(action, text="Open generated mesh in Gmsh", style="Quiet.TButton", command=self._open_mesh_in_gmsh)
         self.gmsh_open_button.grid(row=6, column=0, sticky="ew", pady=3)
-        ttk.Button(action, text="Open mesh comparison", style="Quiet.TButton", command=self._open_mesh_comparison).grid(row=7, column=0, sticky="ew", pady=3)
         ttk.Label(action, textvariable=self.run_summary_var, style="CardMuted.TLabel", wraplength=320, justify="left").grid(row=8, column=0, sticky="w", pady=(16, 0))
 
         progress = self._card(tab, "Run state")
@@ -1701,8 +1711,8 @@ class ScientificApp(PythonHoleInterpolationApp):
             ),
         )
         self.hole_shape_rows.append(row)
-        # The baseline parameter patcher still receives conservative circular
-        # selectors; the bulk Python mesh contains the actual selected shape.
+        # The Cast3M parameter patcher still receives conservative circular
+        # selectors; the Python mesh contains the actual selected shape.
         self.hole_rows.append((cx, cy, proxy_radius))
         for variable in (shape, cx, cy, primary, secondary, rotation):
             variable.trace_add("write", self._mark_dirty)
@@ -1722,10 +1732,10 @@ class ScientificApp(PythonHoleInterpolationApp):
 
     def _hole_geometry_from_row(self, row: HoleShapeRow, index: int) -> HoleGeometry:
         shape = self._shape_key(row.shape.get())
-        cx = baseline.parse_float(row.cx.get())
-        cy = baseline.parse_float(row.cy.get())
-        primary = baseline.parse_float(row.primary.get())
-        rotation = baseline.parse_float(row.rotation.get())
+        cx = castem_workflow.parse_float(row.cx.get())
+        cy = castem_workflow.parse_float(row.cy.get())
+        primary = castem_workflow.parse_float(row.primary.get())
+        rotation = castem_workflow.parse_float(row.rotation.get())
         if shape == "circle":
             geometry = HoleGeometry(shape, cx, cy, radius=primary)
         elif shape == "rectangle":
@@ -1734,7 +1744,7 @@ class ScientificApp(PythonHoleInterpolationApp):
                 cx,
                 cy,
                 width=primary,
-                height=baseline.parse_float(row.secondary.get()),
+                height=castem_workflow.parse_float(row.secondary.get()),
                 rotation_degrees=rotation,
             )
         elif shape == "triangle":
@@ -1797,7 +1807,7 @@ class ScientificApp(PythonHoleInterpolationApp):
         )
         self._sync_hole_proxy(row)
 
-    def _read_params(self) -> baseline.CastemMainParams:
+    def _read_params(self) -> castem_workflow.CastemMainParams:
         params = super()._read_params()
         # This UI option controls only the external Gmsh viewer. Cast3M's
         # internal OPTI VISU/TRAC path stays disabled in every generated file.
@@ -1809,15 +1819,15 @@ class ScientificApp(PythonHoleInterpolationApp):
                 for index, row in enumerate(self.hole_shape_rows, start=1)
             ]
             params.holes = [
-                baseline.Hole(hole.cx, hole.cy, hole.selection_radius)
+                castem_workflow.Hole(hole.cx, hole.cy, hole.selection_radius)
                 for hole in geometries
             ]
         params.hole_shapes = geometries
         params.chambers = ChamberParameters(
             enabled=self.chambers_enabled_var.get(),
-            height=baseline.parse_float(self.chamber_height_var.get()),
-            inlet_length=baseline.parse_float(self.chamber_inlet_length_var.get()),
-            outlet_length=baseline.parse_float(self.chamber_outlet_length_var.get()),
+            height=castem_workflow.parse_float(self.chamber_height_var.get()),
+            inlet_length=castem_workflow.parse_float(self.chamber_inlet_length_var.get()),
+            outlet_length=castem_workflow.parse_float(self.chamber_outlet_length_var.get()),
             inlet_height_elements=int(
                 self.chamber_inlet_height_elements_var.get().strip()
             ),
@@ -1830,26 +1840,26 @@ class ScientificApp(PythonHoleInterpolationApp):
             outlet_length_elements=int(
                 self.chamber_outlet_length_elements_var.get().strip()
             ),
-            inlet_height_ratio=baseline.parse_float(
+            inlet_height_ratio=castem_workflow.parse_float(
                 self.chamber_inlet_height_ratio_var.get()
             ),
-            outlet_height_ratio=baseline.parse_float(
+            outlet_height_ratio=castem_workflow.parse_float(
                 self.chamber_outlet_height_ratio_var.get()
             ),
-            inlet_length_ratio=baseline.parse_float(
+            inlet_length_ratio=castem_workflow.parse_float(
                 self.chamber_inlet_length_ratio_var.get()
             ),
-            outlet_length_ratio=baseline.parse_float(
+            outlet_length_ratio=castem_workflow.parse_float(
                 self.chamber_outlet_length_ratio_var.get()
             ),
         )
         return params
 
-    def _validate_params(self, params: baseline.CastemMainParams) -> None:
+    def _validate_params(self, params: castem_workflow.CastemMainParams) -> None:
         super()._validate_params(params)
         if (
             params.holes_enabled
-            and self.solver_mode_var.get() in {"python", "python_only"}
+            and self.solver_mode_var.get() == PYTHON_MESHER
         ):
             if params.num_el_fill < 1:
                 raise ValueError("Hole radial cells must be >= 1.")
@@ -1864,11 +1874,10 @@ class ScientificApp(PythonHoleInterpolationApp):
         chambers.validated()
         if (
             chambers.enabled
-            and self.solver_mode_var.get() not in {"python", "python_only"}
+            and self.solver_mode_var.get() != PYTHON_MESHER
         ):
             raise ValueError(
-                "Enabled chambers require the Python-only or "
-                "Bulk Python + Cast3M mesh mode."
+                "Enabled chambers require the Python mesher."
             )
 
     def _set_hole_row_geometry(self, row: HoleShapeRow, geometry: HoleGeometry) -> None:
@@ -1953,7 +1962,7 @@ class ScientificApp(PythonHoleInterpolationApp):
                         radius=float(hole["r"]),
                     ),
                 )
-            self.solver_mode_var.set("python")
+            self.solver_mode_var.set(PYTHON_MESHER)
             self._refresh_surface_mode()
             self._toggle_chambers()
             self._toggle_holes()
@@ -1976,7 +1985,7 @@ class ScientificApp(PythonHoleInterpolationApp):
             for geometry in SHAPE_GALLERY:
                 self._add_hole_row()
                 self._set_hole_row_geometry(self.hole_shape_rows[-1], geometry)
-            self.solver_mode_var.set("python")
+            self.solver_mode_var.set(PYTHON_MESHER)
             self._toggle_holes()
             self._update_method_summary()
             self.notebook.select(self.mesh_tab)
@@ -2105,10 +2114,10 @@ class ScientificApp(PythonHoleInterpolationApp):
             )
             if mesh.get("output_orientation", "").strip():
                 self.deap_orientation_var.set(mesh.get("output_orientation").strip().upper())
-            loaded_mode = mesh.get("mode", "python").strip().lower()
-            self.solver_mode_var.set(
-                "baseline" if loaded_mode == "reference" else loaded_mode
-            )
+            loaded_mode, mode_note = normalize_mesh_mode(mesh.get("mode", DEFAULT_MESH_MODE))
+            if mode_note:
+                self._log(f"NOTE: {mode_note}\n")
+            self.solver_mode_var.set(loaded_mode)
             self.chambers_enabled_var.set(False)
             while self.hole_shape_rows:
                 self._remove_hole_row()
@@ -2230,19 +2239,15 @@ class ScientificApp(PythonHoleInterpolationApp):
                 "HEXA8 crack and optional chambers, all named BDF/STL "
                 "boundaries, MED on request, and an internal PNG preview."
             )
-        elif not self.holes_enabled_var.get():
-            self.method_summary_var.set(
-                "No holes: the selected Cast3M mode uses the maintained "
-                "reference volume path."
-            )
-        elif solver_mode == "python":
-            self.method_summary_var.set("Bulk mode supports circles, rectangles, equilateral triangles, and regular polygons with conformal inflated CQUAD4 fills.")
         else:
-            self.method_summary_var.set("Reference mode retains the original circle-only Cast3M interpolation and displacement workflow.")
+            self.method_summary_var.set(
+                "Cast3M workflow: the original circle-only Cast3M interpolation "
+                "and displacement program, kept for comparison and for crack "
+                "walls that touch (zero aperture)."
+            )
         mode = {
-            "python_only": "Python-only HEXA8",
-            "python": "bulk Python holes + Cast3M",
-            "baseline": "T13 reference",
+            PYTHON_MESHER: "Python mesher (reference)",
+            CASTEM_WORKFLOW: "Cast3M workflow",
         }.get(solver_mode, solver_mode)
         if self.chambers_enabled_var.get():
             mode += " + inlet/outlet chambers"
@@ -2305,7 +2310,7 @@ class ScientificApp(PythonHoleInterpolationApp):
                         "zmax-zmin at every surface point."
                     )
             else:
-                baseline.App._validate_params(self, params)
+                castem_workflow.App._validate_params(self, params)
                 if any(hole.shape != "circle" for hole in params.hole_shapes):
                     raise ValueError("The preserved FISS workflow currently supports circular holes only.")
                 fiss = self._read_fiss_setup()
@@ -2337,7 +2342,7 @@ class ScientificApp(PythonHoleInterpolationApp):
             if operation == "mesh" and params.holes_enabled:
                 if not params.holes:
                     raise ValueError("Enable holes only after adding at least one shape.")
-                if self.solver_mode_var.get() in {"python", "python_only"}:
+                if self.solver_mode_var.get() == PYTHON_MESHER:
                     rings = detect_hole_rings(
                         x,
                         y,
@@ -2357,18 +2362,17 @@ class ScientificApp(PythonHoleInterpolationApp):
                     if any(hole.shape != "circle" for hole in params.hole_shapes):
                         raise ValueError(
                             "Rectangle, triangle, and regular-polygon holes "
-                            "require a Python mesh mode."
+                            "require the Python mesher."
                         )
-                    details.append(f"Reference holes: {len(params.holes)}")
+                    details.append(f"Cast3M workflow holes: {len(params.holes)}")
             elif operation == "mesh":
                 details.append("No holes enabled")
             if operation == "mesh":
                 details.append(
                     "Solver mode: "
                     + {
-                        "python_only": "Python-only source-free HEXA8",
-                        "python": "Bulk Python holes + Cast3M volume",
-                        "baseline": "Original T13 baseline",
+                        PYTHON_MESHER: "Python mesher (reference), source-free HEXA8",
+                        CASTEM_WORKFLOW: "Cast3M workflow (formerly T13)",
                     }.get(
                         self.solver_mode_var.get(),
                         self.solver_mode_var.get(),
@@ -2689,7 +2693,7 @@ class ScientificApp(PythonHoleInterpolationApp):
                     (csv_zmax, workdir / csv_names["zfit_zmax"]),
                     (csv_zmin, workdir / csv_names["zfit_zmin"]),
                 ):
-                    baseline.safe_copy(source, destination)
+                    castem_workflow.safe_copy(source, destination)
 
                 result = write_python_mesh_outputs(
                     workdir,
@@ -2718,7 +2722,7 @@ class ScientificApp(PythonHoleInterpolationApp):
 
                 if merge_requested:
                     combined = merge_bdfs_compatible(
-                        baseline,
+                        castem_workflow,
                         workdir,
                         thread_log,
                     )
@@ -2949,7 +2953,7 @@ class ScientificApp(PythonHoleInterpolationApp):
 
     def _run_fiss(self) -> None:
         self._materialize_surface_inputs()
-        return baseline.App._run_fiss(self)
+        return castem_workflow.App._run_fiss(self)
 
     def _stream_process_to_log(self, cmd, cwd: Path, on_done=None):
         cmd = adapt_legacy_castem_command(cmd)
@@ -3020,19 +3024,6 @@ class ScientificApp(PythonHoleInterpolationApp):
             "neutral": "#ffffff",
         }
         self.status_label.configure(foreground=colors.get(tone, "#ffffff"))
-
-    def _open_mesh_comparison(self) -> None:
-        if not COMPARISON_IMAGE.is_file():
-            messagebox.showinfo(
-                "Mesh comparison",
-                "No comparison image is available yet. Run "
-                "scripts/render_hole_mesh_comparison.py after completing both mesh runs.",
-            )
-            return
-        try:
-            open_with_default_application(COMPARISON_IMAGE)
-        except OSError as exc:
-            messagebox.showerror("Mesh comparison", str(exc))
 
     def _open_workdir(self) -> None:
         raw_workdir = self.workdir_var.get().strip()

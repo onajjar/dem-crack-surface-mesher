@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from dem_crack_mesher.app.castem_pipeline_gui_python_holes import patch_mesh_program
-from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
+from dem_crack_mesher.app.castem_mesh_run import patch_mesh_program
+from dem_crack_mesher.castem import castem_workflow
 from dem_crack_mesher.mesh.stl_export import (
     active_native_stl_sort_lines,
     boundary_output_pairs,
@@ -52,7 +52,7 @@ def test_requested_stl_comments_every_native_cast3m_sort_statement() -> None:
     template = (ROOT / "source_codes" / "castem_tool.dgibi").read_text(
         encoding="utf-8"
     )
-    params = baseline.CastemMainParams(opti_stl=1)
+    params = castem_workflow.CastemMainParams(opti_stl=1)
 
     program = patch_mesh_program(template, params)
 

@@ -2,13 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from dem_crack_mesher.app.castem_pipeline_gui_python_holes import (
+from dem_crack_mesher.app.castem_mesh_run import (
     expected_mesh_output_names,
     patch_mesh_program,
 )
 from dem_crack_mesher.app.castem_pipeline_gui_scientific import ScientificApp
 from dem_crack_mesher.app.castem_pipeline_headless import load_setup, validate_setup
-from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
+from dem_crack_mesher.castem import castem_workflow
 from dem_crack_mesher.mesh.chamber_geometry import (
     CHAMBER_OUTPUT_NAMES,
     ChamberParameters,
@@ -59,7 +59,7 @@ def test_repository_has_one_maintained_castem_mesh_source() -> None:
 
 
 def test_chamber_source_owns_geometry_and_python_only_patches_parameters() -> None:
-    params = baseline.CastemMainParams(
+    params = castem_workflow.CastemMainParams(
         nelem_x=2,
         nelem_y=2,
         nelem_z=30,
@@ -118,7 +118,7 @@ def test_chamber_source_owns_geometry_and_python_only_patches_parameters() -> No
 
 
 def test_disabled_chambers_patch_native_toggle_to_zero() -> None:
-    params = baseline.CastemMainParams()
+    params = castem_workflow.CastemMainParams()
     params.chambers = ChamberParameters(enabled=False)
 
     program = patch_mesh_program(MESH_TEMPLATE.read_text(encoding="utf-8"), params)
@@ -127,7 +127,7 @@ def test_disabled_chambers_patch_native_toggle_to_zero() -> None:
 
 
 def test_chamber_outputs_are_required_only_when_enabled() -> None:
-    params = baseline.CastemMainParams()
+    params = castem_workflow.CastemMainParams()
     params.chambers = ChamberParameters(enabled=True)
 
     names = expected_mesh_output_names(params)

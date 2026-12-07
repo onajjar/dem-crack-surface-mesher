@@ -1,7 +1,7 @@
 # Linux installation and execution
 
 The maintained Scientific Workbench and headless runner support Linux without
-modifying the immutable historical T13 source. A small platform adapter
+modifying the immutable Cast3M workflow (formerly T13) source. A small platform adapter
 discovers and starts the native Cast3M and Gmsh executables, translates the
 legacy `cmd.exe /c` form used by preserved FISS code, and opens files or
 directories with `xdg-open`/`gio`.
@@ -100,7 +100,7 @@ gmsh examples/deap/1_simple/results/combined_ti10_crpa1_smfa60_numsp20_opmin10.b
   -check -nopopup
 ```
 
-The source-free backend remains available when Cast3M is not installed:
+The Python mesher (the reference) needs no Cast3M, so it runs when Cast3M is not installed:
 
 ```bash
 ./scripts/run_linux.sh --headless examples/python-only-chambers/run.ini
@@ -131,6 +131,9 @@ The port was exercised on 2026-07-29 (before the code moved into the
 | Raw-DEAP combined BDF | 2,399 `GRID`, 722 `CHEXA`, 798 non-zero `CQUAD4`, 6 `PSHELL`; Gmsh `-check` return code `0` |
 | Bundled 50 × 50 CSV with two circular holes | Cast3M return code `0`, no missing output, 64 matching interface edges per hole |
 | Two-hole combined BDF | 39,990 `GRID`, 19,480 `CHEXA`, 20,520 `CQUAD4`, 8 `PSHELL`; Gmsh `-check` return code `0` |
+
+The two-hole rows were produced by the former bulk-holes mode (Cast3M volume
+with Python hole fills), which has since been removed. They are kept as a dated record.
 
 ## Diagnostics
 

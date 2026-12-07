@@ -47,7 +47,7 @@ def rough(nx=31, ny=27, seed=7, contact=False):
 
 
 def example_surface():
-    from dem_crack_mesher.mesh.python_hole_interpolation import load_surface_csvs
+    from dem_crack_mesher.mesh.geometry import load_surface_csvs
 
     names = ("xrange", "yrange", "zfit_zmin", "zfit_zmax")
     return load_surface_csvs(*[INPUT / f"{name}_{STEM}.csv" for name in names])

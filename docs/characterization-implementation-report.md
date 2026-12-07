@@ -206,7 +206,7 @@ every run as `characterization_equations.md`. Synthetic ensembles use
 ## Backward compatibility
 
 - Characterization defaults to disabled.
-- The immutable T13 and `source_codes` hashes are not changed.
+- The immutable Cast3M workflow (formerly T13) and `source_codes` hashes are not changed.
 - Existing GUI reconstruction, direct mesh, FISS, hole, STL, CSV, DEAP,
   fractal, and planar paths remain available.
 - Existing INI files without characterization sections continue to parse.

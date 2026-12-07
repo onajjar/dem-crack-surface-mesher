@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from dem_crack_mesher.app.castem_pipeline_headless import load_setup, validate_setup  # noqa: E402
-from dem_crack_mesher.mesh.python_hole_interpolation import hole_boundary_vertices  # noqa: E402
+from dem_crack_mesher.mesh.geometry import hole_boundary_vertices  # noqa: E402
 
 
 def _polygon_distance(points: np.ndarray, vertices: np.ndarray) -> np.ndarray:

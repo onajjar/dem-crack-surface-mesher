@@ -3,10 +3,11 @@
 ## Scope
 
 The repository maintains one Cast3M source for crack-volume meshing:
-`source_codes/castem_tool.dgibi`. Ordinary meshes, meshes with Python-generated
-hole fills, and meshes with inlet/outlet chambers all use this same file.
-The independent `python_only` backend uses no Cast3M source and therefore does
-not create a second DGIBI file.
+`source_codes/castem_tool.dgibi`. Every run of the Cast3M workflow (formerly
+T13, `mode = castem`) uses this same file. The Python mesher (`python_only`,
+the reference) uses no Cast3M source and therefore does not create a second
+DGIBI file. Python no longer generates hole fills for Cast3M; holes in the
+Cast3M workflow are built by the DGIBI itself.
 
 `source_codes/fuite_fissure.dgibi` is intentionally separate because it runs
 the optional FISS flow calculation rather than the mesh converter.
@@ -37,7 +38,7 @@ The source always exports `vo_export`: it refers to `vo_cr` when chambers are
 disabled and `vo_all` when they are enabled. MED output and the optional
 Cast3M visualization use the same selected volume.
 
-## Python boundary in Cast3M mode
+## Python boundary in the Cast3M workflow
 
 Python does not contain or inject Cast3M program text for chamber geometry. The
 `dem_crack_mesher/mesh/chamber_geometry.py` module only:
@@ -47,11 +48,7 @@ Python does not contain or inject Cast3M program text for chamber geometry. The
 3. patches the eleven scalar assignments in the generated run copy; and
 4. declares the expected BDF/STL filenames for output verification.
 
-The separate Python hole optimizer may still replace the historical
-hole-interpolation block in the generated run copy. That optimization is
-independent of the chamber geometry already present in the Cast3M source.
-
-Source-free `python_only` is a separate backend:
+Source-free `python_only` is the separate reference backend:
 `dem_crack_mesher/mesh/python_volume_mesher.py` consumes the same validated chamber values and
 constructs equivalent HEXA8 topology without reading, patching, or executing
 the DGIBI file. This separation preserves the single-source rule for every
@@ -81,8 +78,10 @@ python.exe .\dem_crack_mesher.py --headless `
   .\examples\scientific-run.ini
 ```
 
-Both INI files point to `source_codes/castem_tool.dgibi`. Chamber behavior is
-controlled by `[chambers] enabled`, which maps directly to `opti_chamb`.
+Both of these INI files use `mode = python_only` and run the Python mesher.
+Chamber behavior is controlled by `[chambers] enabled`. The Cast3M workflow
+(`mode = castem`) is used by `examples/deap/1_simple/run.ini` and
+`examples/deap/4_brazilian/run.ini`, whose crack walls touch.
 
 The source-free case intentionally omits the template:
 

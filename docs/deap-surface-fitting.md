@@ -99,11 +99,13 @@ No positive minimum aperture is inserted. Generated fit metadata records the
 number of raw overlaps and closed points. Span zero uses eight neighbours and
 is accepted by the headless pipeline.
 
-The current Python-only HEXA8 volume mesher requires positive aperture at every
+The Python mesher (`python_only`) requires positive aperture at every
 grid point. It cannot represent touching walls; `--validate-only` now reports
 that limitation before execution. Fitting/exporting/characterizing a contact
 surface remains valid. Do not open contact patches artificially to bypass the
-restriction: that changes the geometry and its flow paths.
+restriction: that changes the geometry and its flow paths. Mesh such surfaces with
+`mode = castem` (the Cast3M workflow, formerly T13), as `examples/deap/1_simple` and
+`examples/deap/4_brazilian` do.
 
 See [the fixture provenance and reproduction instructions](../tests/data/matlab_r2025b/README.md).
 

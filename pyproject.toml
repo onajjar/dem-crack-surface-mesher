@@ -16,7 +16,7 @@ addopts = [
 target-version = "py310"
 line-length = 100
 extend-exclude = [
-  "dem_crack_mesher/baseline/castem_pipeline_gui_t13.py",
+  "dem_crack_mesher/castem/castem_workflow.py",
   "source_codes",
   "legacy/matlab/Crack_Analysis_MATLAB",
 ]

@@ -126,10 +126,17 @@ surface key.
   without Cast3M or Gmsh. With any other operation, `[lcl] enabled = true`
   adds that stage after the mesh and FISS stages. See
   [`lcl-flow.md`](lcl-flow.md) and [`examples/lcl`](../examples/lcl/README.md).
-- `mode = python` uses the accelerated conformal inflated-hole fill.
-- `mode = python_only` builds the complete HEXA8 volume, holes, and optional
-  chambers in Python without a mesh template, Cast3M, or Gmsh.
-- `mode = reference` uses the preserved Cast3M hole construction.
+- `mode = python_only | castem` selects the mesher. The default is
+  `python_only`.
+- `mode = python_only` is the reference mesher. It builds the complete HEXA8
+  volume, holes, and optional chambers in Python without a mesh template,
+  Cast3M, or Gmsh.
+- `mode = castem` runs the Cast3M workflow (formerly T13) with its preserved
+  Cast3M hole construction. It is an optional comparison, and is what to use
+  when crack walls touch (zero aperture), which the Python mesher cannot mesh.
+  The old names `reference` and `baseline` are still accepted with a note.
+- An old INI file with `mode = python` (the removed bulk-holes mode) still
+  loads. It runs the Python mesher and prints a note.
 
 For `mode = python_only`, `[files] mesh_template` and `fiss_template` may be
 omitted when the operation does not include FISS. `open_gmsh` must be false;
@@ -159,18 +166,16 @@ hole4 = regular_polygon, cx, cy, sides, circumradius, rotation_degrees
 ```
 
 The legacy three-number circle shorthand remains valid. Non-circular shapes
-require `mode = python` or `mode = python_only`; the preserved reference and
-FISS paths remain circle-only. See the
+require `mode = python_only`; the Cast3M workflow and the
+FISS path remain circle-only. See the
 [runnable all-shapes example](../examples/shaped-holes/all-shapes.ini).
 
 ## Inlet and outlet chambers
 
 The optional `[chambers]` section creates attached boxes at the crack's global
-`Ymin` and `Ymax` faces. In Cast3M mode, the single maintained
-`[files] mesh_template` owns the complete geometry behind `opti_chamb`; the
-runner only patches its validated scalar values. In `python_only` mode, the
-independent Python topology builder consumes the same values and creates the
-equivalent conformal chamber volumes directly.
+`Ymin` and `Ymax` faces. Chambers need `mode = python_only`. The
+Python topology builder consumes these values and creates the
+conformal chamber volumes directly.
 
 ```ini
 [chambers]
@@ -192,7 +197,7 @@ outlet_length_ratio = 5
 crack. Each height-element count is therefore a total, positive, even number.
 Length counts are positive integers. Every ratio must be at least one, placing
 the smallest cells at the crack/chamber junction and increasing their size
-toward the remote chamber wall. Chamber mode accepts `mesh mode = python` or
+toward the remote chamber wall. Chamber mode needs
 `mesh mode = python_only`.
 
 The complete runnable example is

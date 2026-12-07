@@ -25,9 +25,8 @@ installation and a quick start. The guides below go deeper, one topic each.
 
 | Guide | Contents |
 |---|---|
-| [python-only-meshing.md](python-only-meshing.md) | Source-free Python HEXA8 meshing |
-| [python-hole-interpolation.md](python-hole-interpolation.md) | Bulk inflated hole fills for the Cast3M path |
-| [single-mesh-source.md](single-mesh-source.md) | The single Cast3M mesh source and inlet/outlet chambers |
+| [python-only-meshing.md](python-only-meshing.md) | The reference mesher: source-free Python HEXA8 meshing |
+| [single-mesh-source.md](single-mesh-source.md) | The single Cast3M mesh source of the Cast3M workflow |
 | [mesh-coordinate-frame.md](mesh-coordinate-frame.md) | Coordinate frame of the mesh outputs |
 
 ## Flow
@@ -49,7 +48,6 @@ installation and a quick start. The guides below go deeper, one topic each.
 
 | Item | Contents |
 |---|---|
-| [provisional-verification.md](provisional-verification.md) | Verification of the scientific bulk-hole path |
 | [source-audit.md](source-audit.md) | Audit of the immutable baseline sources (dated record) |
 | [validation/](validation/) | Frozen evidence: MATLAB parity, DEAP reports (not edited) |
 | [workflow.puml](workflow.puml), [assets/](assets/) | Source of the workflow figure; images used by the docs |

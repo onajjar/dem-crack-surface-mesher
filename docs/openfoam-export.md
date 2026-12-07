@@ -13,7 +13,7 @@ It accepts three sources:
 | Source | How it is read |
 |---|---|
 | `python_only` mesh in memory | the HEXA8 arrays and named boundaries directly, no BDF round trip |
-| a run directory (`python_only`, `python` or `reference`) | `castem_mesh_v.bdf`, every `castem_mesh_surf_*.bdf` and the chamber volumes |
+| a run directory (`python_only` or `castem`) | `castem_mesh_v.bdf`, every `castem_mesh_surf_*.bdf` and the chamber volumes |
 | one merged `combined_*.bdf` | the volume cells and the `PSHELL`-tagged boundaries written by the merger |
 
 Both OpenFOAM families are supported:

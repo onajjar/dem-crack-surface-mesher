@@ -15,7 +15,7 @@ from typing import Mapping
 import numpy as np
 from scipy.special import ndtri
 
-from dem_crack_mesher.mesh.python_hole_interpolation import load_surface_csvs
+from dem_crack_mesher.mesh.geometry import load_surface_csvs
 
 SUPPORTED_SURFACE_MODES = {"csv", "deap", "fractal", "constant"}
 SUPPORTED_HEIGHT_DISTRIBUTIONS = {"gaussian", "uniform", "laplace", "lognormal"}

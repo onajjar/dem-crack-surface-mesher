@@ -21,6 +21,12 @@ Each case contains:
 - `run.ini`: a complete headless mesh configuration whose working directory is
   the `results` folder.
 
+`2_large` and `3_rebar` use `mode = python_only` (the Python mesher, the
+reference). `1_simple` and `4_brazilian` use `mode = castem` (the Cast3M
+workflow, formerly T13) because their crack walls touch (zero aperture), which
+the Python mesher cannot mesh. Both have holes disabled and run exactly the same
+Cast3M path as before.
+
 The large HDF5 files for cases 2–4 are stored with Git LFS. After cloning, run
 `git lfs install` and `git lfs pull` before fitting those cases.
 
@@ -38,7 +44,7 @@ python dem_crack_mesher.py headless examples\deap\1_simple\run.ini `
   --surface-mode csv --validate-only
 ```
 
-Omit `--validate-only` to run Cast3M and generate the mesh. Alternatively,
+Omit `--validate-only` to generate the mesh (the `castem` cases run Cast3M). Alternatively,
 change `mode = deap` to `mode = csv` in that case's `[surface]` section. The
 graphical workbench offers the equivalent `Fit DEAP results (Python)` and
 `CSV files` choices.

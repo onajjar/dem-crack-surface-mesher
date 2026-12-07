@@ -135,8 +135,8 @@ python -B scripts\verify_shape_interfaces.py `
   --volume _runtime\fractal-hurst-example\castem_mesh_v.bdf
 ```
 
-The committed real-run evidence is summarized in
-[Provisional verification](provisional-verification.md). Center/corner Jacobian
+The committed real-run evidence is summarized in the
+[surface examples](../examples/surfaces/README.md). Center/corner Jacobian
 and interface checks do not replace full element-quality evaluation or validation
 in the target CFD solver.
 

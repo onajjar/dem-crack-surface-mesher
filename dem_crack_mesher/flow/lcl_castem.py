@@ -111,7 +111,7 @@ def castem_launcher(
     """``(executable, command factory)`` for the Cast3M launcher of this platform.
 
     The portable resolver of ``platform_runtime`` is used when the checkout
-    provides it; otherwise the Windows launcher rules of the baseline module.
+    provides it; otherwise the Windows launcher rules of the Cast3M workflow module.
     ``CASTEM_PATH`` overrides the discovery in both cases. On Windows the
     launcher may run a Linux Cast3M inside WSL; ``probe=False`` skips the
     test run that decides whether the native launcher can start Cast3M.
@@ -120,9 +120,9 @@ def castem_launcher(
     try:
         from dem_crack_mesher.runtime.platform_runtime import castem_command, resolve_castem_exe
     except ImportError:
-        from dem_crack_mesher.baseline import castem_pipeline_gui_t13 as baseline
+        from dem_crack_mesher.castem import castem_workflow
 
-        executable = baseline.resolve_castem_exe(version)
+        executable = castem_workflow.resolve_castem_exe(version)
         return executable, lambda dgibi: ["cmd.exe", "/c", str(executable), Path(dgibi).name]
     executable = resolve_castem_exe(version, probe=probe)
     # The deck goes by name (the run folder is the working directory): on Windows,

@@ -1,6 +1,6 @@
 """Cross-platform executable discovery and process-launch helpers.
 
-The historical T13 module is intentionally immutable and contains Windows-only
+The Cast3M workflow module (``castem_workflow.py``, formerly T13) is immutable and contains Windows-only
 launcher code.  Maintained entry points use this module to preserve that
 workflow while selecting the native Cast3M, Gmsh, and desktop commands on
 Windows, Linux, and macOS.
@@ -754,7 +754,7 @@ def adapt_legacy_castem_command(
     *,
     platform_name: str | None = None,
 ) -> list[str]:
-    """Translate the immutable T13 ``cmd.exe /c`` form on non-Windows hosts."""
+    """Translate the Cast3M workflow's ``cmd.exe /c`` form on non-Windows hosts."""
 
     platform_name = os.name if platform_name is None else platform_name
     normalized = [str(part) for part in command]
@@ -864,7 +864,7 @@ def open_with_default_application(path: Path) -> subprocess.Popen[str] | None:
 def h5py_problem() -> str | None:
     """Why h5py cannot be imported, with the fix; ``None`` when it works.
 
-    The baseline T13 module reports any h5py import failure as "h5py is not
+    The Cast3M workflow module reports any h5py import failure as "h5py is not
     installed", which is misleading when Windows refused to load its DLLs.
     """
 
@@ -886,7 +886,7 @@ def h5py_problem() -> str | None:
 
 
 def install_legacy_resolvers(module: ModuleType) -> None:
-    """Route immutable T13 resolver calls through the portable implementations."""
+    """Route the Cast3M workflow's resolver calls through the portable implementations."""
 
     module.resolve_castem_exe = resolve_castem_exe
     module.resolve_gmsh_exe = resolve_gmsh_exe

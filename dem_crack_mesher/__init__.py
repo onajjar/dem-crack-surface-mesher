@@ -9,5 +9,5 @@ mesh/           volume meshes: Python HEXA8 mesher, hole fills, chambers, STL, B
 flow/           flow through the crack: LCL solver, its Cast3M backend, OpenFOAM
 characterization/ roughness, aperture and flow statistics of a crack surface
 runtime/        finding Cast3M and OpenFOAM on Windows, Linux and WSL
-baseline/       the original T13 GUI and its icon, kept byte-for-byte unchanged
+castem/         the original Cast3M workflow (formerly T13), kept byte-for-byte unchanged
 """

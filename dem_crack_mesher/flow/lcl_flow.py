@@ -2321,7 +2321,7 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError(f"--set expects KEY=VALUE, got {item!r}.")
             values[key.strip()] = value.strip()
         settings = settings_from_mapping(values)
-        from dem_crack_mesher.mesh.python_hole_interpolation import load_surface_csvs
+        from dem_crack_mesher.mesh.geometry import load_surface_csvs
 
         x, y, zmin, zmax = load_surface_csvs(args.x_csv, args.y_csv, args.zmin_csv, args.zmax_csv)
         surface = type("Surface", (), {"x": x, "y": y, "zmin": zmin, "zmax": zmax})()

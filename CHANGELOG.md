@@ -6,6 +6,26 @@ All notable repository-level changes are documented here. This project follows t
 
 ### Changed
 
+- One Python mesher, and it is the reference. The Python HEXA8 mesher
+  (`mode = python_only`, Workbench label "Python mesher (reference) — no DGIBI,
+  Cast3M, or Gmsh") is now the default in the Workbench, the headless runner and
+  the examples. The second Python mesher, the bulk-holes mode (`mode = python`:
+  Python hole fills loaded by Cast3M with `LIRE 'NAS'`), is removed together
+  with `scripts/run_python_holes_example.py`,
+  `scripts/benchmark_hole_optimization.py`,
+  `scripts/render_hole_mesh_comparison.py`, `docs/python-hole-interpolation.md`,
+  `docs/provisional-verification.md` and the Workbench "Open mesh comparison"
+  button. An old INI file with `mode = python` still loads: it runs the Python
+  mesher and prints a note. The former T13 program is renamed the Cast3M
+  workflow: `dem_crack_mesher/baseline/castem_pipeline_gui_t13.py` is now
+  `dem_crack_mesher/castem/castem_workflow.py` (bytes unchanged, still in
+  `BASELINE_SHA256SUMS`), the INI mode is `castem` and the command is
+  `castem-gui`. The old names `reference`, `baseline` and `baseline-gui` are
+  still accepted. The two DEAP examples whose crack walls touch
+  (`examples/deap/1_simple` and `examples/deap/4_brazilian`) use
+  `mode = castem`. Modules: `python_hole_interpolation.py` is now
+  `mesh/geometry.py`, and `castem_pipeline_gui_python_holes.py` is now
+  `app/castem_mesh_run.py`.
 - One code line for Windows and Linux. The `main`, `windows` and `linux`
   branches now hold the same version; the former `linux` branch's setup
   (`scripts/setup_linux.sh`, `scripts/run_linux.sh`, which starts

@@ -1,6 +1,6 @@
 # Multiple-hole example
 
-This is a real two-hole execution of the unchanged T13 GUI pipeline. It reuses the repository's existing `50 × 50` CSV quartet in [`examples/input`](../input); no geometry or mesh output was fabricated.
+This is a real two-hole execution of the unchanged Cast3M workflow (formerly T13) GUI pipeline. It reuses the repository's existing `50 × 50` CSV quartet in [`examples/input`](../input); no geometry or mesh output was fabricated.
 
 ![Top view of the real two-hole Cast3M volume mesh](../../docs/assets/multiple-holes-mesh-preview.png)
 
@@ -24,7 +24,7 @@ python -m pip install -r requirements.txt -c constraints-baseline.txt
 python scripts/run_multiple_holes_example.py
 ```
 
-The runner configures two GUI hole rows and calls `castem_pipeline_gui_t13.App._run` directly. It refuses to reuse a non-empty `_runtime/multiple-holes-output` directory, disables Python bytecode, keeps the Matplotlib cache inside that runtime, and checks the authoritative runtime-integrity manifest before and after execution.
+This runner needs Cast3M. The runner configures two GUI hole rows and calls the Cast3M workflow's `App._run` (`dem_crack_mesher/castem/castem_workflow.py`) directly. It refuses to reuse a non-empty `_runtime/multiple-holes-output` directory, disables Python bytecode, keeps the Matplotlib cache inside that runtime, and checks the authoritative runtime-integrity manifest before and after execution.
 
 To recreate the preview after a successful run, install the optional rendering dependencies and run:
 

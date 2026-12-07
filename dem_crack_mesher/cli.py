@@ -42,11 +42,13 @@ COMMANDS: dict[str, tuple[str, str]] = {
         "dem_crack_mesher.surface.deap_crack_surface",
         "fit a smoothed crack surface to DEAP output",
     ),
-    "baseline-gui": (
-        "dem_crack_mesher.baseline.castem_pipeline_gui_t13",
-        "open the original T13 GUI (unchanged reference)",
+    "castem-gui": (
+        "dem_crack_mesher.castem.castem_workflow",
+        "open the original Cast3M workflow window (formerly T13)",
     ),
 }
+#: old command names that still work
+ALIASES = {"baseline-gui": "castem-gui"}
 
 
 def usage() -> str:
@@ -70,7 +72,8 @@ def main(argv: list[str] | None = None) -> int:
         print(usage())
         return 0
     if args and not args[0].startswith("-"):
-        command = args.pop(0)
+        command = ALIASES.get(args[0], args[0])
+        args.pop(0)
         if command not in COMMANDS:
             print(f"ERROR: unknown command: {command}\n\n{usage()}", file=sys.stderr)
             return 2

@@ -1,6 +1,8 @@
 # Baseline examples
 
-`input/` contains an existing four-file input quartet from the supplied project. The files are copied byte-for-byte, contain only headerless comma-delimited numeric matrices, and are included to exercise the unchanged T13 pipeline. They are not synthetic, and no scientific provenance or validation claim is attached to them.
+`input/` contains an existing four-file input quartet from the supplied project. The files are copied byte-for-byte, contain only headerless comma-delimited numeric matrices, and are included to exercise the unchanged Cast3M workflow (formerly T13).
+
+All example INI files use `mode = python_only` (the Python mesher, the reference), except `deap/1_simple/run.ini` and `deap/4_brazilian/run.ini`. Their crack walls touch, which the Python mesher cannot mesh, so they use `mode = castem` (the Cast3M workflow). Both have holes disabled and run exactly the same Cast3M path as before. Chambers and non-circular hole shapes need `mode = python_only`. They are not synthetic, and no scientific provenance or validation claim is attached to them.
 
 | Scenario | Holes | Verified artifacts |
 |---|---:|---|
@@ -30,10 +32,10 @@ For this quartet, `zfit_zmax - zfit_zmin` is positive at every grid point and ra
 Start from the repository root:
 
 ```powershell
-python dem_crack_mesher.py baseline-gui
+python dem_crack_mesher.py castem-gui
 ```
 
-The immutable T13 program is the historical Windows baseline. On Linux, use
+The Cast3M workflow (`castem-gui`; the old `baseline-gui` name still works) is the original Windows program. On Linux, use
 the Workbench (`./scripts/run_linux.sh` or `python3 dem_crack_mesher.py`),
 which routes its unchanged numerical behavior through the native Cast3M and
 desktop adapters.
@@ -85,16 +87,6 @@ If `_runtime\multiple-holes-output` already exists from a prior run, rerun with:
 ```powershell
 python scripts\run_multiple_holes_example.py --clean
 ```
-
-## Run the accelerated multiple-hole path
-
-The scientific bulk-hole implementation preserves the historical T13 interface, creates all inflated radial rings in Python, writes three complete `CQUAD4` BDF surfaces, and removes the expensive Cast3M `REGL`/`INT_COMP`/`DISPLACE` hole pass from the active generated block. The authoritative Cast3M mesh source also contains the native optional-chamber branch. Use the Workbench (`python dem_crack_mesher.py`) for interactive work; the script below is its non-interactive documented reproduction.
-
-```powershell
-python scripts\run_python_holes_example.py --clean
-```
-
-The script writes only ignored files under `_runtime\python-holes-output`. It reports the Cast3M return code, detected contour points, generated fill topology, radial fractions, preparation time, and whether `castem_mesh_v.bdf` was produced. The hole-ring angular count follows `nelem_x` and `nelem_y`, so the hole-wall and square sides of every fill interface have the same number of edges. In the scientific GUI, use **Open generated mesh in Gmsh** on the Run / results tab to inspect an existing combined or volume BDF without rerunning Cast3M. For the method, real multi-size comparison, and element-orientation audit, see [the optimization note](../docs/python-hole-interpolation.md) and [provisional verification](../docs/provisional-verification.md).
 
 The [shape gallery](shaped-holes/README.md) provides runnable circle, rectangle, triangle, and regular-polygon examples in one INI file.
 
@@ -151,14 +143,14 @@ python dem_crack_mesher.py --headless examples\chambers\run.ini --validate-only
 python dem_crack_mesher.py --headless examples\chambers\run.ini
 ```
 
-It derives the validated no-displacement chamber run from the same single
-`source_codes/castem_tool.dgibi` mesh template and records every chamber
+It uses `mode = python_only` and records every chamber
 parameter in `headless-run-report.json`. See the [chamber
-guide](chambers/README.md) for the reviewed mesh and grading checks.
+guide](chambers/README.md) for the reviewed mesh and grading checks, which come
+from the former bulk-holes mode.
 
 ## Run the source-free chamber example
 
-The equivalent Python-only case requires no DGIBI path, Cast3M executable, or
+The source-free case needs no DGIBI path, Cast3M executable, or
 Gmsh executable:
 
 ```powershell
