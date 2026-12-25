@@ -26,6 +26,10 @@ COMMANDS: dict[str, tuple[str, str]] = {
         "open the LCL post-processing window on a result folder",
     ),
     "lcl-flow": ("dem_crack_mesher.flow.lcl_flow", "local cubic law (LCL) flow solver"),
+    "crack-leak": (
+        "dem_crack_mesher.flow.crack_leak",
+        "air leak through a DEAP crack or a surface, also at high pressure",
+    ),
     "lcl-castem-deck": (
         "dem_crack_mesher.flow.lcl_castem",
         "write the Cast3M deck template of the LCL solver",

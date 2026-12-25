@@ -73,6 +73,19 @@ All notable repository-level changes are documented here. This project follows t
 
 ### Added
 
+- `crack-leak`: one command from a DEAP results folder (raw broken faces, with
+  branches) or the four surface CSV files to the air leak, at low pressure and at
+  several bar: mass flow, Mach and Reynolds numbers, choking, and the pressure and
+  mass flux of every face. Round holes can be closed or at a pressure.
+  `--repair-sealed-edges` reopens edge lines closed by the surface fit; it is off by
+  default. `--solver auto` resolves a single sheet across the gap (`crack_gap3d`) and
+  averages over the gap elsewhere (`crack_network_flow`); the output names the solver.
+  Both find choking at the outlet and inside the crack and include the pressure loss at
+  folds (`--no-bend-losses` leaves it out).
+  On the fitted `4_brazilian` at 4 bar over, the first is within 0.8 % of fine 3D OpenFOAM
+  results, the second 2.4 % off (goal 2 %). See
+  `docs/crack-leak.md`. Existing commands keep their defaults and results.
+
 - Windows runs through WSL 2 (`docs/windows-wsl.md`). Exported OpenFOAM cases
   run from the tool (`openfoam_runner.py`, **Run case in OpenFOAM** on the Mesh
   tab, headless `[mesh] run_openfoam = true`) with OpenFOAM installed in a WSL

@@ -28,7 +28,8 @@ python dem_crack_mesher.py --help     # list the other commands
 ```
 
 The other commands run an INI configuration without a window (`headless`),
-the LCL flow solver (`lcl-flow`), OpenFOAM export and runs (`openfoam-export`,
+the LCL flow solver (`lcl-flow`), the air leak of a crack in one command
+(`crack-leak`), OpenFOAM export and runs (`openfoam-export`,
 `openfoam-run`), DEAP fitting (`deap-fit`) and the Cast3M workflow GUI
 (`castem-gui`). The code is grouped by topic:
 
@@ -391,6 +392,20 @@ the flow and the flow curve. `backend = castem` solves the same finite-element
 problem with Cast3M when it is installed. See the
 [LCL guide](docs/lcl-flow.md) and [`examples/lcl/`](examples/lcl/README.md).
 
+### From a crack to its leak
+
+`crack-leak` reads the raw broken faces of a DEAP results folder, with branches,
+or the four surface CSV files, and gives the air leak, Mach and Reynolds numbers
+and choking for one or several pressures, without a volume mesh:
+
+```powershell
+python dem_crack_mesher.py crack-leak --deap examples\deap\1_simple\results --step 10 --inlet-pressure 111325,501325
+```
+
+A single fitted sheet is solved in layers across the gap. On the fitted `4_brazilian` at
+4 bar over, this is within 0.8 % of fine 3D OpenFOAM results. Raw cracks with branches
+use a faster solver averaged over the gap, which is 2.4 % off there (goal 2 %). See the [crack-leak guide](docs/crack-leak.md).
+
 ## Requirements
 
 | Component | Requirement | Purpose |
@@ -710,6 +725,7 @@ The template builds lines through the crack, derives local opening and extent, a
 │   │   ├── deap_crack_surface.py     # DEAP fitting, MATLAB-compatible (provenance-hashed)
 │   │   ├── matlab_floating_point.py  # MATLAB-compatible floating-point kernels
 │   │   ├── matlab_lapack.py          # MATLAB-compatible pivoted QR
+│   │   ├── deap_crack_network.py     # raw DEAP broken faces to a crack network, sealed edges
 │   │   └── dataset_naming.py         # DEAP dataset metadata from CSV file names
 │   ├── mesh/
 │   │   ├── python_volume_mesher.py       # the reference Python HEXA8 mesher and exports
@@ -723,6 +739,11 @@ The template builds lines through the crack, derives local opening and extent, a
 │   │   ├── lcl_flow.py          # local cubic law solver and result files
 │   │   ├── lcl_postprocess.py   # LCL field maps, profiles and flow curve
 │   │   ├── lcl_castem.py        # optional Cast3M backend of the LCL solver
+│   │   ├── crack_leak.py        # one command from a crack to its air leak
+│   │   ├── crack_gap3d.py       # gas flow in one crack sheet, resolved across the gap
+│   │   ├── crack_network.py     # crack as faces with a gap, branches included
+│   │   ├── crack_network_tools.py  # refinement and round holes of a crack network
+│   │   ├── crack_network_flow.py   # compressible gas flow in a crack network
 │   │   ├── openfoam_export.py   # OpenFOAM polyMesh and case export
 │   │   └── openfoam_runner.py   # run an exported case (through WSL on Windows)
 │   ├── characterization/        # aperture, roughness, wavelet and flow statistics

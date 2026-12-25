@@ -34,6 +34,7 @@ installation and a quick start. The guides below go deeper, one topic each.
 | Guide | Contents |
 |---|---|
 | [lcl-flow.md](lcl-flow.md) | Local cubic law flow solver and post-processing |
+| [crack-leak.md](crack-leak.md) | One command from a DEAP crack or a surface to its air leak, also at high pressure |
 | [openfoam-export.md](openfoam-export.md) | OpenFOAM case export and runs |
 
 ## Characterization
