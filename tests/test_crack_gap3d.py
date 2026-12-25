@@ -137,7 +137,8 @@ def fast_channel():
 
 
 def test_flow_stops_rising_once_the_outlet_is_choked():
-    options = dict(turbulence="off", tolerance=1e-7)
+    # 100 times stricter than the default, so more steps than the default allows
+    options = dict(turbulence="off", tolerance=1e-7, max_iterations=600)
     deep = solve(fast_channel(), 501325.0, 1e4, **options)
     critical = deep.outlet_pressure[0]
     assert deep.choked and deep.converged
